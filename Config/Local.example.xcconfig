@@ -1,0 +1,8 @@
+// Copy this file to Local.xcconfig and put your own values in it.
+// A Mac build works without it. Running on your iPhone or iPad needs both.
+
+// Your team id, from developer.apple.com > Account > Membership details.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Any id that is yours alone.
+APP_BUNDLE_ID = com.yourname.Board

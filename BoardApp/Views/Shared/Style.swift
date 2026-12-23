@@ -1,0 +1,180 @@
+import SwiftUI
+
+extension Color {
+    /// GitHub names colors for fields and types ("GREEN") and writes label colors as hex ("0e8a16").
+    init(gitHub name: String?) {
+        switch name?.uppercased() {
+        case "BLUE": self = .blue
+        case "GREEN": self = .green
+        case "YELLOW": self = .yellow
+        case "ORANGE": self = .orange
+        case "RED": self = .red
+        case "PINK": self = .pink
+        case "PURPLE": self = .purple
+        case let hex? where hex.count == 6 && Int(hex, radix: 16) != nil:
+            let value = Int(hex, radix: 16) ?? 0
+            self.init(red: Double(value >> 16) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+        default: self = .gray
+        }
+    }
+
+    #if os(macOS)
+    static let page = Color(nsColor: .windowBackgroundColor)
+    static let surface = Color(nsColor: .controlBackgroundColor)
+    #else
+    static let page = Color(uiColor: .systemGroupedBackground)
+    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    #endif
+}
+
+extension Card {
+    var icon: String {
+        switch (kind, state) {
+        case (.issue, .open): "smallcircle.filled.circle"
+        case (.issue, .notPlanned): "slash.circle"
+        case (.issue, _): "checkmark.circle"
+        case (.pullRequest, .merged): "arrow.triangle.merge"
+        case (.pullRequest, _): "arrow.triangle.pull"
+        case (.draft, _): "circle.dashed"
+        case (.hidden, _): "lock"
+        }
+    }
+
+    var iconColor: Color {
+        switch state {
+        case .open: kind == .draft || kind == .hidden ? .secondary : .green
+        case .completed, .merged: .purple
+        case .notPlanned: .secondary
+        case .closed: .red
+        }
+    }
+
+    var stateName: String {
+        switch (kind, state) {
+        case (.draft, _): "Draft"
+        case (.hidden, _): "Hidden"
+        case (_, .open): "Open"
+        case (_, .completed): "Done"
+        case (_, .notPlanned): "Not planned"
+        case (_, .merged): "Merged"
+        case (_, .closed): "Closed"
+        }
+    }
+}
+
+struct Avatar: View {
+    var person: Person
+    var size: CGFloat = 20
+
+    var body: some View {
+        AsyncImage(url: person.avatarUrl) { image in
+            image.resizable().scaledToFill()
+        } placeholder: {
+            Text(person.login.prefix(1).uppercased())
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .background(Color(hue: Double(person.login.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 100) / 100, saturation: 0.5, brightness: 0.65))
+        }
+        .frame(width: size, height: size)
+        .clipShape(.circle)
+        .accessibilityLabel(person.login)
+    }
+}
+
+struct LabelTag: View {
+    var label: CardLabel
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().fill(Color(gitHub: label.color)).frame(width: 7, height: 7)
+            Text(label.name).lineLimit(1)
+        }
+        .font(.caption)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .background(Color(gitHub: label.color).opacity(0.14), in: .capsule)
+    }
+}
+
+/// A colored dot with a name, for statuses, priorities and types.
+struct OptionTag: View {
+    var name: String
+    var color: String?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(Color(gitHub: color)).frame(width: 8, height: 8)
+            Text(name).lineLimit(1)
+        }
+    }
+}
+
+/// Places items in rows, starting a new row when one is full.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let places = arrange(subviews, width: bounds.width).places
+        for (view, place) in zip(subviews, places) {
+            view.place(at: CGPoint(x: bounds.minX + place.minX, y: bounds.minY + place.minY), proposal: ProposedViewSize(place.size))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (size: CGSize, places: [CGRect]) {
+        var (x, y, rowHeight, widest) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
+        var places: [CGRect] = []
+        var row = 0
+        func centerRow() {
+            for index in row..<places.count { places[index].origin.y += (rowHeight - places[index].height) / 2 }
+            row = places.count
+        }
+        for view in subviews {
+            var size = view.sizeThatFits(.unspecified)
+            size.width = min(size.width, width)
+            if x > 0, x + size.width > width {
+                centerRow()
+                (x, y) = (0, y + rowHeight + spacing)
+                rowHeight = 0
+            }
+            places.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        centerRow()
+        return (CGSize(width: widest, height: y + rowHeight), places)
+    }
+}
+
+extension Double {
+    /// "3" or "2.5"
+    var short: String { formatted(.number.precision(.fractionLength(0...2))) }
+}
+
+extension Iteration {
+    var dates: String { CalendarDay.formatted(from: start, to: lastDay) }
+}
+
+/// A thin bar that is truly empty at zero.
+struct ProgressBar: View {
+    var value: Double
+
+    var body: some View {
+        Capsule().fill(.quaternary)
+            .overlay {
+                GeometryReader { proxy in
+                    if value > 0 {
+                        Capsule().fill(value >= 1 ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
+                            .frame(width: max(proxy.size.height, proxy.size.width * min(value, 1)))
+                    }
+                }
+            }
+            .frame(height: 5)
+            .accessibilityRepresentation { ProgressView("Progress", value: min(max(value, 0), 1)) }
+    }
+}

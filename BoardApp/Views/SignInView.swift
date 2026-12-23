@@ -1,0 +1,155 @@
+import SwiftUI
+
+struct SignInView: View {
+    var model: AppModel
+
+    @State private var code: DeviceFlow.Code?
+    @State private var isUsingToken = AppConfig.gitHubClientID.isEmpty
+    @State private var token = ""
+    @State private var isWorking = false
+    @State private var error: String?
+    @State private var attempt: Task<Void, Never>?
+    @Environment(\.openURL) private var openURL
+
+    private var tokenPage: URL {
+        let scopes = AppConfig.gitHubScopes.joined(separator: ",")
+        return URL(string: "https://github.com/settings/tokens/new?description=\(AppConfig.name)&scopes=\(scopes)")!
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 28) {
+                VStack(spacing: 10) {
+                    Image(systemName: "rectangle.split.3x1.fill")
+                        .font(.system(size: 52))
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    Text("Your GitHub Projects, as an app").font(.title.bold()).multilineTextAlignment(.center)
+                    Text("Plan sprints, move cards and write tasks. Everything stays on GitHub.")
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                if let code { waiting(code) } else if isUsingToken { tokenForm } else { signInButton }
+
+                if let error {
+                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).textSelection(.enabled)
+                }
+
+                Button("Look Around with a Demo Project") {
+                    attempt?.cancel()
+                    model.startDemo()
+                }
+                .buttonStyle(.glass)
+            }
+            .padding(32)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.center, for: .alignment)
+        .background(Color.page)
+        .onDisappear { attempt?.cancel() }
+    }
+
+    private var signInButton: some View {
+        VStack(spacing: 14) {
+            Button(action: startDeviceFlow) {
+                Text(isWorking ? "Contacting GitHub…" : "Connect GitHub").frame(maxWidth: 260)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.extraLarge)
+            .disabled(isWorking)
+            Button("Use an access token instead") { isUsingToken = true }.buttonStyle(.glass)
+        }
+    }
+
+    private func waiting(_ code: DeviceFlow.Code) -> some View {
+        VStack(spacing: 14) {
+            Text("Enter this code on GitHub").font(.headline)
+            Text(code.userCode).font(.system(.largeTitle, design: .monospaced).bold()).textSelection(.enabled)
+            Button("Copy Code and Open GitHub") {
+                Clipboard.copy(code.userCode)
+                openURL(code.verificationUri)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Waiting for GitHub").foregroundStyle(.secondary)
+            }
+            Button("Cancel", action: cancel).buttonStyle(.glass)
+        }
+    }
+
+    private var tokenForm: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("1. Make an access token on GitHub. The page opens with the right boxes already ticked.")
+            Link(destination: tokenPage) { Label("Open GitHub", systemImage: "arrow.up.right.square") }
+            Text("2. Paste it here. It's kept in this device's Keychain and sent only to GitHub.")
+            SecureField("Access token", text: $token)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .onSubmit(useToken)
+            HStack {
+                Button(action: useToken) { Text(isWorking ? "Checking…" : "Connect GitHub") }
+                    .buttonStyle(.glassProminent)
+                    .disabled(token.isEmpty || isWorking)
+                if !AppConfig.gitHubClientID.isEmpty {
+                    Button("Back") { isUsingToken = false }.buttonStyle(.glass)
+                }
+            }
+            .controlSize(.large)
+        }
+        .padding(20)
+        .background(Color.surface, in: .rect(cornerRadius: 20))
+    }
+
+    private func startDeviceFlow() {
+        run {
+            let flow = DeviceFlow(clientID: AppConfig.gitHubClientID, scopes: AppConfig.gitHubScopes)
+            let code = try await flow.start()
+            self.code = code
+            try await model.signIn(token: flow.token(for: code))
+        }
+    }
+
+    private func useToken() { run { try await model.signIn(token: token) } }
+
+    private func cancel() {
+        attempt?.cancel()
+        code = nil
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
+        attempt?.cancel()
+        error = nil
+        isWorking = true
+        attempt = Task {
+            do { try await work() } catch {
+                if !Task.isCancelled {
+                    self.error = error as? GitHubError == .signedOut ? "GitHub didn't accept that token. Check that you copied all of it." : error.localizedDescription
+                    code = nil
+                }
+            }
+            isWorking = false
+        }
+    }
+}
+
+enum Clipboard {
+    static func copy(_ text: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #else
+        UIPasteboard.general.string = text
+        #endif
+    }
+}
+
+#if DEBUG
+#Preview { SignInView(model: AppModel()) }
+#endif
