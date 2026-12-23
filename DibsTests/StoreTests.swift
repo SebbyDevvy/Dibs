@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BoardApp
+@testable import Dibs
 
 @MainActor struct StoreTests {
     let service = DemoService(today: CalendarDay(.now))

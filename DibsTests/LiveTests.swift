@@ -1,11 +1,11 @@
 import Foundation
 import Testing
-@testable import BoardApp
+@testable import Dibs
 
 nonisolated enum Live {
     static let environment = ProcessInfo.processInfo.environment
-    static let project = environment["BOARDAPP_PROJECT"].flatMap { $0.isEmpty ? nil : $0 }
-    static let endpoint = environment["BOARDAPP_ENDPOINT"].flatMap(URL.init(string:))
+    static let project = environment["DIBS_PROJECT"].flatMap { $0.isEmpty ? nil : $0 }
+    static let endpoint = environment["DIBS_ENDPOINT"].flatMap(URL.init(string:))
 }
 
 /// Reads a real project and changes nothing. Off unless you point it at one; see CONTRIBUTING.md.

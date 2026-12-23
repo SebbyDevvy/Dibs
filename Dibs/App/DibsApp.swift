@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BoardAppApp: App {
+struct DibsApp: App {
     @State private var model = AppModel()
 
     /// The unit tests launch the app too, and must not load a real project.

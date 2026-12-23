@@ -5,4 +5,4 @@
 DEVELOPMENT_TEAM = ABCDE12345
 
 // Any id that is yours alone.
-APP_BUNDLE_ID = com.yourname.Board
+APP_BUNDLE_ID = com.yourname.Dibs

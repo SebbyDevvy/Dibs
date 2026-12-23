@@ -3,7 +3,7 @@ import Foundation
 /// The values to change when you make your own copy of the app.
 nonisolated enum AppConfig {
     /// The app's name on screen.
-    static let name = "Board"
+    static let name = "Dibs"
 
     /// The client id of a GitHub OAuth app with "Device Flow" turned on. It isn't a secret.
     /// Leave it empty and people sign in with a personal access token instead.
@@ -15,6 +15,6 @@ nonisolated enum AppConfig {
 
     #if DEBUG
     /// Sends requests somewhere else while developing, such as a local stand-in for GitHub.
-    static let developmentEndpoint = ProcessInfo.processInfo.environment["BOARDAPP_ENDPOINT"].flatMap(URL.init(string:))
+    static let developmentEndpoint = ProcessInfo.processInfo.environment["DIBS_ENDPOINT"].flatMap(URL.init(string:))
     #endif
 }

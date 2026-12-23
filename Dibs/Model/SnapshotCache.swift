@@ -4,7 +4,7 @@ import Foundation
 nonisolated struct SnapshotCache: Sendable {
     var folder: URL
 
-    static let standard = SnapshotCache(folder: .applicationSupportDirectory.appending(path: "BoardApp/Projects"))
+    static let standard = SnapshotCache(folder: .applicationSupportDirectory.appending(path: "Dibs/Projects"))
 
     private func file(_ projectID: String) -> URL { folder.appending(path: "\(projectID).json") }
 

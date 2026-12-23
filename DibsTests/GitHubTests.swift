@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
-@testable import BoardApp
+@testable import Dibs
 
 struct GitHubTests {
     private let project = Project(

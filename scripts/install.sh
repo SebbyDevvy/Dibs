@@ -3,13 +3,13 @@
 # With --build-only it stops before installing.
 set -euo pipefail
 cd "${0:A:h}/.."
-build="${TMPDIR:-/tmp}/BoardApp-release"
-app="/Applications/Board.app"
+build="${TMPDIR:-/tmp}/Dibs-release"
+app="/Applications/Dibs.app"
 id_of() { /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$1/Contents/Info.plist"; }
 
-xcodebuild -project BoardApp.xcodeproj -scheme BoardApp -configuration Release \
+xcodebuild -project Dibs.xcodeproj -scheme Dibs -configuration Release \
   -destination 'platform=macOS' -derivedDataPath "$build" -quiet build
-new="$build/Build/Products/Release/BoardApp.app"
+new="$build/Build/Products/Release/Dibs.app"
 [[ "${1:-}" == --build-only ]] && { echo "Built $new"; exit 0; }
 
 id="$(id_of "$new")"

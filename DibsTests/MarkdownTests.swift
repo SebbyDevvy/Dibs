@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BoardApp
+@testable import Dibs
 
 struct MarkdownTests {
     private func blocks(_ source: String) -> [MarkdownDocument.Block] { MarkdownDocument(source, repository: "demo/trailhead").blocks }

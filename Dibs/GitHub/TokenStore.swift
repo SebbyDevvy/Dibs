@@ -11,7 +11,7 @@ nonisolated struct TokenStore: Sendable {
         }
     }
 
-    var service = (Bundle.main.bundleIdentifier ?? "BoardApp") + ".github"
+    var service = (Bundle.main.bundleIdentifier ?? "Dibs") + ".github"
 
     private var query: [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "token"]

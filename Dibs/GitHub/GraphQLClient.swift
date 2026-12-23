@@ -33,7 +33,7 @@ nonisolated struct GraphQLClient: Sendable {
         request.httpMethod = "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("BoardApp", forHTTPHeaderField: "User-Agent")
+        request.setValue("Dibs", forHTTPHeaderField: "User-Agent")
         request.httpBody = try JSONEncoder().encode(JSONValue.object(["query": .string(query), "variables": .object(variables)]))
 
         let (data, response) = try await load(request)

@@ -2,7 +2,7 @@
 
 ## Set up
 
-1. Open `BoardApp.xcodeproj` in Xcode 27.2 or later. There is nothing else to install.
+1. Open `Dibs.xcodeproj` in Xcode 27.2 or later. There is nothing else to install.
 2. Press Run. The demo project works without an account or a network.
 
 A Mac build needs no signing details. For an iPhone or iPad, see `Config/Local.example.xcconfig`.
@@ -12,13 +12,13 @@ A Mac build needs no signing details. For an iPhone or iPad, see `Config/Local.e
 Press ⌘U, or run:
 
 ```bash
-xcodebuild test -project BoardApp.xcodeproj -scheme BoardApp -destination 'platform=macOS'
+xcodebuild test -project Dibs.xcodeproj -scheme Dibs -destination 'platform=macOS'
 ```
 
 The tests use a stand-in for GitHub and never touch the network. Please add one for each bug you fix.
 
 `LiveTests` is off by default. It reads one real project and changes nothing. To use it, set
-`TEST_RUNNER_BOARDAPP_PROJECT` to a project's id and `TEST_RUNNER_BOARDAPP_ENDPOINT` to a local address that
+`TEST_RUNNER_DIBS_PROJECT` to a project's id and `TEST_RUNNER_DIBS_ENDPOINT` to a local address that
 passes requests to GitHub with your sign-in. Refuse anything that starts with `mutation` there, so a mistake can't change your board.
 
 `Demo/Previews.swift` has a preview of each main screen. Look at your change on a Mac, an iPhone and an iPad, in light and dark.

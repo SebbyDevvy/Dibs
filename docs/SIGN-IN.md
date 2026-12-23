@@ -29,7 +29,7 @@ For this, whoever builds the app registers it with GitHub once:
    An organization can own it too, from the organization's settings.
 2. Fill in a name and homepage. The callback address isn't used, so your homepage works there.
 3. Turn on **Enable Device Flow** and save.
-4. Copy the **Client ID** into `gitHubClientID` in `BoardApp/App/AppConfig.swift`.
+4. Copy the **Client ID** into `gitHubClientID` in `Dibs/App/AppConfig.swift`.
 
 The client id is not a secret. Don't create a client secret, because the app doesn't need one.
 

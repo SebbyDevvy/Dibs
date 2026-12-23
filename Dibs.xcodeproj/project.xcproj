@@ -11,14 +11,14 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "BoardApp", "target-membership": [ "BoardApp" ] },
-    { "kind": "folder", "path": "BoardAppTests", "target-membership": [ "BoardAppTests" ] },
+    { "kind": "folder", "path": "Dibs", "target-membership": [ "Dibs" ] },
+    { "kind": "folder", "path": "DibsTests", "target-membership": [ "DibsTests" ] },
     {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/BoardApp.app", "id": "BCA8D9AC30DC636C00681E50", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/BoardAppTests.xctest", "id": "BCA8D9B930DC636E00681E50", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/Dibs.app", "id": "BCA8D9AC30DC636C00681E50", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/DibsTests.xctest", "id": "BCA8D9B930DC636E00681E50", "type": "wrapper.cfbundle", "index": false },
       ],
     }, {
       "kind": "group",
@@ -30,9 +30,9 @@
   ],
   "targets": [
     {
-      "name": "BoardApp",
+      "name": "Dibs",
       "id": "BCA8D9AB30DC636C00681E50",
-      "product": "Products/BoardApp.app",
+      "product": "Products/Dibs.app",
       "product-type": "application",
       "build-phases": [
         "compile-sources",
@@ -49,7 +49,7 @@
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Board",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Dibs",
         "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.developer-tools",
         "INFOPLIST_KEY_NSViewGestureRecognizerIsExclusive[sdk=macosx*]": "NO",
@@ -76,13 +76,13 @@
         "TARGETED_DEVICE_FAMILY": "1,2",
       },
     }, {
-      "name": "BoardAppTests",
+      "name": "DibsTests",
       "id": "BCA8D9B830DC636E00681E50",
-      "product": "Products/BoardAppTests.xctest",
+      "product": "Products/DibsTests.xctest",
       "product-type": "bundle.unit-test",
-      "test-host-target": "BoardApp",
+      "test-host-target": "Dibs",
       "dependencies": [
-        "BoardApp",
+        "Dibs",
       ],
       "build-phases": [
         "compile-sources",
@@ -107,7 +107,7 @@
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "6.0",
         "TARGETED_DEVICE_FAMILY": "1,2",
-        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/BoardApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BoardApp",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Dibs.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dibs",
       },
     },
   ],

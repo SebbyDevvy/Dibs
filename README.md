@@ -1,10 +1,8 @@
-# Board
+# Dibs
 
 A fast, native app for [GitHub Projects](https://docs.github.com/issues/planning-and-tracking-with-projects)
 on Mac, iPhone and iPad. Plan sprints, move cards and write tasks without leaving the app.
 Everything stays on GitHub, so your team can keep using the website next to it.
-
-> "Board" is a working title.
 
 ## What it does
 
@@ -21,7 +19,7 @@ Everything stays on GitHub, so your team can keep using the website next to it.
 
 You need a Mac with Xcode 27.2 or later. The app runs on macOS 26, iOS 26 and iPadOS 26 or later.
 
-1. Open `BoardApp.xcodeproj` and press Run, or run `scripts/install.sh` to put the app in `/Applications`.
+1. Open `Dibs.xcodeproj` and press Run, or run `scripts/install.sh` to put the app in `/Applications`.
 2. Choose **Look Around with a Demo Project** to try it with made-up tasks, or connect GitHub.
 
 To run it on your own iPhone or iPad, copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and fill in your team.

@@ -4,7 +4,7 @@
 # With --build-only it makes both archives without signing, and sends nothing.
 set -euo pipefail
 cd "${0:A:h}/.."
-out="${TMPDIR:-/tmp}/Board-testflight"
+out="${TMPDIR:-/tmp}/Dibs-testflight"
 rm -rf "$out"; mkdir -p "$out"
 build=$(date -u +%Y%m%d.%H%M)
 
@@ -12,7 +12,7 @@ signing=(-allowProvisioningUpdates)
 [[ "${1:-}" == --build-only ]] && signing=(CODE_SIGNING_ALLOWED=NO)
 
 archive() {
-  xcodebuild archive -project BoardApp.xcodeproj -scheme BoardApp -destination "generic/platform=$1" \
+  xcodebuild archive -project Dibs.xcodeproj -scheme Dibs -destination "generic/platform=$1" \
     -archivePath "$out/$1" -derivedDataPath "$out/build-$1" -quiet CURRENT_PROJECT_VERSION="$build" $signing
   echo "Built $1 $build"
 }

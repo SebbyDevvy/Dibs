@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BoardApp
+@testable import Dibs
 
 /// Two weeks into the demo project's third sprint is "today".
 let testDay = CalendarDay(year: 2026, month: 3, day: 12)
