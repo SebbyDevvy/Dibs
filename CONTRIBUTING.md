@@ -1,5 +1,10 @@
 # Contributing
 
+## Report a problem or an idea
+
+Choose **Send Feedback** in the app. It's in the menu with your name, in the Mac's Help menu and on the sign-in screen.
+It opens a new issue on GitHub with the version and device filled in, and nothing is sent until you post it.
+
 ## Set up
 
 1. Open `Dibs.xcodeproj` in Xcode 27.2 or later. There is nothing else to install.

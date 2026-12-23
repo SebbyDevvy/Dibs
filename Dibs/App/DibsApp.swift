@@ -34,6 +34,7 @@ struct ProjectCommands: Commands {
                 .keyboardShortcut("n")
                 .disabled(model.board?.project?.canEdit != true)
         }
+        CommandGroup(replacing: .help) { FeedbackLink() }
         CommandGroup(after: .toolbar) {
             Button("Refresh") {
                 if let board = model.board { Task { await board.refresh(everything: true) } }

@@ -84,6 +84,8 @@ struct Sidebar: View {
             if let login = model.viewer?.login, model.account == .gitHub {
                 Link("Open GitHub Profile", destination: URL(string: "https://github.com/\(login)")!)
             }
+            FeedbackLink()
+            Divider()
             Button(model.account == .demo ? "Leave the Demo" : "Sign Out", role: .destructive) { model.signOut() }
         } label: {
             HStack(spacing: 9) {

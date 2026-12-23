@@ -41,6 +41,8 @@ struct SignInView: View {
                     model.startDemo()
                 }
                 .buttonStyle(.glass)
+
+                FeedbackLink().font(.callout)
             }
             .padding(32)
             .frame(maxWidth: 480)

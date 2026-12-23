@@ -5,6 +5,9 @@ nonisolated enum AppConfig {
     /// The app's name on screen.
     static let name = "Dibs"
 
+    /// The GitHub repository that gets feedback about the app.
+    static let repository = "SebbyDevvy/Dibs"
+
     /// The client id of a GitHub OAuth app with "Device Flow" turned on. It isn't a secret.
     /// Leave it empty and people sign in with a personal access token instead.
     /// See docs/SIGN-IN.md for how to make one.
