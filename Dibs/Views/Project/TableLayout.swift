@@ -4,6 +4,7 @@ struct TableLayout: View {
     var store: BoardStore
     var project: Project
     var cards: [Card]
+    var focus: FocusState<ProjectFocus?>.Binding
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var collapsed: Set<String> = []
@@ -20,19 +21,34 @@ struct TableLayout: View {
     var body: some View {
         let groups = Grouping.groups(cards, by: store.groupField, today: store.today, keepsEmpty: false)
         let isCompact = sizeClass == .compact
+        layout(groups, isCompact: isCompact)
+            .cardKeys(store, groups.filter { !collapsed.contains($0.id) }, sideBySide: false, focus: focus)
+    }
+
+    @ViewBuilder private func layout(_ groups: [CardGroup], isCompact: Bool) -> some View {
         if isCompact {
-            ScrollView { list(groups, isCompact: true) }
+            rows(groups, isCompact: true)
         } else {
             GeometryReader { proxy in
                 ScrollView(.horizontal) {
                     VStack(spacing: 0) {
                         columnTitles
                         Divider()
-                        ScrollView { list(groups, isCompact: false) }
+                        rows(groups, isCompact: false)
                     }
                     .frame(width: max(proxy.size.width, 420 + fields.reduce(0) { $0 + $1.width }))
                 }
             }
+        }
+    }
+
+    private func rows(_ groups: [CardGroup], isCompact: Bool) -> some View {
+        ScrollViewReader { scroll in
+            ScrollView { list(groups, isCompact: isCompact) }
+                .onChange(of: store.cursor) {
+                    // In the middle, because a section's title covers the top row.
+                    if store.showsCursor, let cursor = store.cursor { scroll.scrollTo(cursor, anchor: .center) }
+                }
         }
     }
 
@@ -53,9 +69,14 @@ struct TableLayout: View {
                 Section {
                     if !collapsed.contains(group.id) {
                         ForEach(group.cards) { card in
-                            Button { store.openCardID = card.id } label: {
-                                if isCompact { CompactRow(card: card, project: project, fields: fields) } else { row(card) }
+                            let place = CardCursor(groupID: group.id, cardID: card.id)
+                            Button { store.openCard(card.id, in: group.id) } label: {
+                                Group {
+                                    if isCompact { CompactRow(card: card, project: project, fields: fields) } else { row(card) }
+                                }
+                                .background(.tint.opacity(store.showsCursor && store.cursor == place ? 0.2 : 0))
                             }
+                            .id(place)
                             .buttonStyle(.plain)
                             .contextMenu { CardMenu(store: store, project: project, card: card) }
                             Divider().padding(.leading, 18)

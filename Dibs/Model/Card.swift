@@ -79,6 +79,9 @@ nonisolated struct Card: Codable, Equatable, Identifiable, Sendable {
 
     var shortRepository: String? { repository?.split(separator: "/").last.map(String.init) }
 
+    /// How messages name the card.
+    var shortName: String { number.map { "#\($0)" } ?? "the card" }
+
     var reference: String {
         [shortRepository, number.map { "#\($0)" }].compactMap(\.self).joined(separator: " ")
     }

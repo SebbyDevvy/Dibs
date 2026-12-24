@@ -34,6 +34,11 @@ struct ProjectCommands: Commands {
                 .keyboardShortcut("n")
                 .disabled(model.board?.project?.canEdit != true)
         }
+        CommandGroup(after: .textEditing) {
+            Button("Find Cards") { model.board?.find() }
+                .keyboardShortcut("f")
+                .disabled(model.board?.project == nil || model.isCreating)
+        }
         CommandGroup(replacing: .help) { FeedbackLink() }
         CommandGroup(after: .toolbar) {
             Button("Refresh") {

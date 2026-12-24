@@ -7,6 +7,8 @@ struct CardView: View {
     /// The field the columns show, which would only repeat the column's name.
     var hiddenFieldID: String?
     var isOpen = false
+    /// The arrow keys are on it.
+    var hasCursor = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,10 +41,11 @@ struct CardView: View {
             if hasFooter { footer }
         }
         .padding(12)
+        .background(.tint.opacity(hasCursor ? 0.12 : 0), in: .rect(cornerRadius: 14))
         .background(Color.surface, in: .rect(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(isOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator.opacity(0.7)), lineWidth: isOpen ? 2 : 1)
+                .strokeBorder(isOpen || hasCursor ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator.opacity(0.7)), lineWidth: isOpen || hasCursor ? 2 : 1)
         }
         .contentShape(.rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)

@@ -23,7 +23,11 @@ final class BoardStore {
         let cardID: String
         var change: Change
         var isSaved = false
+        var undoStep: UndoStep?
     }
+
+    /// Stands for one entry in the Undo menu, so it can be taken out again.
+    fileprivate final class UndoStep {}
 
     let projectID: String
     let service: any BoardService
@@ -43,6 +47,13 @@ final class BoardStore {
     var facets = Facets()
     var search = ""
     var openCardID: String?
+    /// The window's own, so ⌘Z takes back the latest change, whether to a card or to text.
+    @ObservationIgnored weak var undoManager: UndoManager?
+    /// Where the arrow keys are. Clicking a card moves it too, but only the keys make it show.
+    var cursor: CardCursor?
+    var showsCursor = false
+    /// Goes up each time Find is chosen.
+    private(set) var findRequests = 0
     private var newCardID: String?
 
     private(set) var details: [String: CardDetail] = [:]
@@ -126,7 +137,26 @@ final class BoardStore {
         self.view = view
         facets = Facets()
         search = ""
+        (cursor, showsCursor) = (nil, false)
         defaults?.set(view.id, forKey: viewKey)
+    }
+
+    func find() { findRequests += 1 }
+
+    /// Moves on from the open card, if there is one, and opens the next in its place.
+    func moveCursor(_ direction: CardCursor.Direction, in groups: [CardGroup], sideBySide: Bool) {
+        var start = cursor
+        if let openCardID, start?.cardID != openCardID {
+            start = CardCursor(groupID: start?.groupID ?? "", cardID: openCardID)
+        }
+        cursor = CardCursor.move(start, direction, in: groups, sideBySide: sideBySide)
+        showsCursor = true
+        if openCardID != nil, let cursor { openCardID = cursor.cardID }
+    }
+
+    func openCard(_ id: String, in groupID: String) {
+        (cursor, showsCursor) = (CardCursor(groupID: groupID, cardID: id), false)
+        openCardID = id
     }
 
     func resetView() { if let savedView { open(savedView) } }
@@ -216,7 +246,8 @@ final class BoardStore {
         guard let project, let card = card(cardID), edit.isAllowed(on: card, in: project) else { return }
         let undo = edit.reversed(on: card)
         guard edit != undo else { return }
-        enqueue(Pending(cardID: cardID, change: .edit(edit, undo: undo))) { [service] in
+        let step = addUndo("Change \(edit.name(in: project))") { store in store.takeBack(edit, to: undo, on: cardID) }
+        enqueue(Pending(cardID: cardID, change: .edit(edit, undo: undo), undoStep: step)) { [service] in
             try await service.save(edit, card: card, project: project)
         }
     }
@@ -224,10 +255,41 @@ final class BoardStore {
     /// Puts a card right after another one, or first when `after` is nil.
     func move(_ cardID: String, after: String?) {
         guard let project, project.canEdit, cardID != after, card(cardID) != nil else { return }
-        guard position(before: cardID) != after else { return }
-        enqueue(Pending(cardID: cardID, change: .move(after: after))) { [service] in
+        let old = position(before: cardID)
+        guard old != after else { return }
+        let step = addUndo("Move Card") { store in store.move(cardID, after: old) }
+        enqueue(Pending(cardID: cardID, change: .move(after: after), undoStep: step)) { [service] in
             try await service.move(cardID: cardID, after: after, projectID: project.id)
         }
+    }
+
+    /// While an undo is running, the system files this under Redo instead.
+    @discardableResult
+    private func addUndo(_ name: String, _ action: @escaping @MainActor (BoardStore) -> Void) -> UndoStep? {
+        guard let undoManager else { return nil }
+        let step = UndoStep()
+        // The undo manager doesn't keep its target, so the action does.
+        undoManager.registerUndo(withTarget: step) { [weak self, step] _ in
+            MainActor.assumeIsolated {
+                _ = step
+                if let self { action(self) }
+            }
+        }
+        undoManager.setActionName(name)
+        return step
+    }
+
+    /// Undoes an edit, unless the card has since been changed by someone else.
+    private func takeBack(_ edit: Edit, to old: Edit, on cardID: String) {
+        guard let card = card(cardID) else {
+            notice = Notice(tone: .info, text: "That card is no longer here, so nothing was undone.")
+            return
+        }
+        guard edit.isShown(on: card) else {
+            notice = Notice(tone: .info, text: "\(card.shortName) was changed again since, so it stays as it is.")
+            return
+        }
+        apply(old, to: cardID)
     }
 
     private func position(before cardID: String) -> String? {
@@ -276,8 +338,10 @@ final class BoardStore {
     private func undoFailed(_ id: UUID, _ error: any Error) {
         guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
         let failed = pending.remove(at: index)
+        // It's already back as it was, so there's nothing left to undo.
+        if let step = failed.undoStep { undoManager?.removeAllActions(withTarget: step) }
         let card = card(failed.cardID)
-        let name = card?.number.map { "#\($0)" } ?? "the card"
+        let name = card?.shortName ?? "the card"
         switch failed.change {
         case .move:
             lastFullLoad = nil
@@ -361,13 +425,28 @@ final class BoardStore {
     }
 
     func archive(_ cardID: String) async {
+        let (old, after) = (card(cardID), position(before: cardID))
         do {
             try await service.archive(cardID: cardID, projectID: projectID)
             snapshot?.cards.removeAll { $0.id == cardID }
             if openCardID == cardID { openCardID = nil }
             saveCache()
+            if let old { addUndo("Archive Card") { store in Task { await store.unarchive(old, after: after) } } }
         } catch {
             report("Couldn't archive the card.", error)
+        }
+    }
+
+    private func unarchive(_ card: Card, after: String?) async {
+        do {
+            try await service.unarchive(cardID: card.id, projectID: projectID)
+            if self.card(card.id) == nil {
+                let index = after.flatMap { after in cards.firstIndex { $0.id == after }.map { $0 + 1 } } ?? (after == nil ? 0 : cards.count)
+                snapshot?.cards.insert(card, at: index)
+            }
+            saveCache()
+        } catch {
+            report("Couldn't bring \(card.shortName) back from the archive.", error)
         }
     }
 }

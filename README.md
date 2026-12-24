@@ -50,6 +50,10 @@ There is no server, no analytics and no account besides your GitHub one.
 | ⌘N | New task |
 | ⌘R | Refresh everything |
 | ⌘1 to ⌘9 | Open a view |
+| ⌘F | Search. Return or Escape goes back to the cards |
+| Arrow keys | Move between cards on a board or in a table |
+| Return | Open the card. The arrow keys then go through the cards with it open |
+| ⌘Z and ⇧⌘Z | Undo and redo a change to a card |
 
 ## Not there yet
 
