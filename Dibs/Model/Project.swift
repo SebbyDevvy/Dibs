@@ -33,6 +33,9 @@ nonisolated struct Project: Codable, Equatable, Identifiable, Sendable {
         field(named: "Status").flatMap { $0.options.isEmpty ? nil : $0 } ?? fields.first { !$0.options.isEmpty }
     }
 
+    /// The field cards flag their urgency with.
+    var priorityField: Field? { fields.first(where: \.isPriority) }
+
     var iterationField: Field? { fields.first { !$0.iterations.isEmpty } }
 
     /// The number field that column totals add up.
@@ -80,6 +83,9 @@ nonisolated struct Field: Codable, Equatable, Identifiable, Sendable {
     var iterations: [Iteration] {
         if case .iteration(let iterations) = kind { iterations } else { [] }
     }
+
+    /// Its choices show as a flag wherever they appear.
+    var isPriority: Bool { Field.key(name) == "priority" && !options.isEmpty }
 
     /// Made by the project's owner, as opposed to built into every issue.
     var isCustom: Bool {
