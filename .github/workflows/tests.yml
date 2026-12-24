@@ -1,0 +1,35 @@
+# Runs on every pull request and on main. It needs no secrets, so it works the same from a fork.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The project's file format needs Xcode 27.2 or later, which is newer than the image's default.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+jobs:
+  mac:
+    name: Mac tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild test -project Dibs.xcodeproj -scheme Dibs -destination 'platform=macOS'
+
+  ios:
+    name: iPhone and iPad build
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild build -project Dibs.xcodeproj -scheme Dibs -destination 'generic/platform=iOS Simulator'

@@ -19,7 +19,8 @@ private struct DemoScreen<Content: View>: View {
 }
 
 private struct DemoProject: View {
-    @State private var model = AppModel()
+    /// Keeps its own sign-in and settings, so a preview never shows the account of an installed copy.
+    @State private var model = AppModel(tokens: TokenStore(service: "dibs.previews"), defaults: UserDefaults(suiteName: "dibs.previews")!)
     var view: String
     var card: Int?
 
@@ -34,7 +35,7 @@ private struct DemoProject: View {
     }
 }
 
-#Preview("Board") { DemoProject(view: "builtin.board") }
+#Preview("Board", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.board") }
 #Preview("Roadmap", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.roadmap") }
 #Preview("Table") { DemoProject(view: "v2") }
 #Preview("Card open") { DemoProject(view: "builtin.board", card: 118) }

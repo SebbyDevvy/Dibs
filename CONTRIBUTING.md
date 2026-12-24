@@ -5,6 +5,8 @@
 Choose **Send Feedback** in the app. It's in the menu with your name, in the Mac's Help menu and on the sign-in screen.
 It opens a new issue on GitHub with the version and device filled in, and nothing is sent until you post it.
 
+For a security problem, follow [SECURITY.md](SECURITY.md) instead. Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Set up
 
 1. Open `Dibs.xcodeproj` in Xcode 27.2 or later. There is nothing else to install.
@@ -39,3 +41,4 @@ passes requests to GitHub with your sign-in. Refuse anything that starts with `m
 ## Send a change
 
 Keep a pull request to one thing, say what you checked, and add a picture if it changes how something looks.
+GitHub runs the Mac tests and an iPhone and iPad build on each one.

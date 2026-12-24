@@ -4,6 +4,12 @@ A fast, native app for [GitHub Projects](https://docs.github.com/issues/planning
 on Mac, iPhone and iPad. Plan sprints, move cards and write tasks without leaving the app.
 Everything stays on GitHub, so your team can keep using the website next to it.
 
+![The board, with cards in columns by status](docs/images/board.png)
+
+![The roadmap, with one bar per feature across the sprints](docs/images/roadmap.png)
+
+<img src="docs/images/iphone.png" alt="The board on an iPhone" width="280">
+
 ## What it does
 
 - **Board, table and roadmap.** Group a board by status, sprint, assignee, label and more, and drag cards between columns.
