@@ -12,7 +12,7 @@ struct MarkdownEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            toolbar {
                 Picker("Mode", selection: $isPreviewing) {
                     Text("Write").tag(false)
                     Text("Preview").tag(true)
@@ -20,12 +20,11 @@ struct MarkdownEditor: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                if isPreviewing {
-                    Spacer(minLength: 0)
-                } else {
+                if !isPreviewing {
                     ScrollView(.horizontal) { buttons }.scrollIndicators(.hidden)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if isPreviewing {
                 ScrollView {
@@ -52,6 +51,14 @@ struct MarkdownEditor: View {
                     }
             }
         }
+    }
+
+    /// On iPad the buttons get their own row, so all of them show at once.
+    private var toolbar: AnyLayout {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .pad { return AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) }
+        #endif
+        return AnyLayout(HStackLayout(spacing: 12))
     }
 
     private var buttons: some View {
