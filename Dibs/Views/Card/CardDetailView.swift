@@ -53,6 +53,8 @@ struct CardDetailView: View {
 
     private func load() async {
         do {
+            // Someone going through cards with the arrow keys shouldn't load each one they pass.
+            if store.showsCursor { try await Task.sleep(for: .milliseconds(250)) }
             _ = try await store.loadDetail(of: card)
             loadError = nil
         } catch is CancellationError {

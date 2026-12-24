@@ -82,6 +82,27 @@ struct FilterTests {
 }
 
 struct GroupingTests {
+    @Test func arrowKeysMoveBetweenCards() {
+        func group(_ id: String, _ cards: String...) -> CardGroup {
+            CardGroup(id: id, title: id, value: .fixed, cards: cards.map { Card(id: $0, kind: .draft, title: $0) })
+        }
+        let groups = [group("A", "1", "2", "3"), group("empty"), group("B", "4", "1")]
+        func move(_ group: String, _ card: String, _ direction: CardCursor.Direction, board: Bool = true) -> [String?] {
+            let found = CardCursor.move(.init(groupID: group, cardID: card), direction, in: groups, sideBySide: board)
+            return [found?.groupID, found?.cardID]
+        }
+        #expect(CardCursor.move(nil, .down, in: groups, sideBySide: true) == .init(groupID: "A", cardID: "1"))
+        #expect(CardCursor.move(nil, .down, in: [], sideBySide: true) == nil)
+        #expect(move("A", "1", .down) == ["A", "2"] && move("A", "1", .up) == ["A", "1"] && move("A", "3", .down) == ["A", "3"])
+        // Past the empty column, to the nearest row there.
+        #expect(move("A", "3", .right) == ["B", "1"] && move("B", "4", .left) == ["A", "1"] && move("B", "4", .right) == ["B", "4"])
+        // The same card in two groups.
+        #expect(move("B", "1", .up) == ["B", "4"])
+        // It went to another column.
+        #expect(move("B", "2", .down) == ["A", "3"])
+        #expect(move("A", "3", .down, board: false) == ["B", "4"] && move("B", "4", .up, board: false) == ["A", "3"])
+    }
+
     private func groups(_ field: String, keepsEmpty: Bool = false) -> [CardGroup] {
         Grouping.groups(demo.cards, by: demo.project.field(named: field), today: testDay, keepsEmpty: keepsEmpty)
     }

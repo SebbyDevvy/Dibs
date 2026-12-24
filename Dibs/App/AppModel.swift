@@ -11,7 +11,10 @@ final class AppModel {
     private(set) var projects: [ProjectSummary] = []
     private(set) var projectsError: String?
     private(set) var isLoadingProjects = false
-    private(set) var board: BoardStore?
+    private(set) var board: BoardStore? {
+        // Undo mustn't reach into a project that's no longer on screen.
+        didSet { if board !== oldValue { oldValue?.undoManager?.removeAllActions() } }
+    }
     /// Whether the form for a new task is open.
     var isCreating = false
 

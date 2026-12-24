@@ -4,22 +4,29 @@ struct BoardLayout: View {
     var store: BoardStore
     var project: Project
     var cards: [Card]
+    var focus: FocusState<ProjectFocus?>.Binding
 
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let field = store.columnField
         let groups = Grouping.groups(cards, by: field, today: store.today, keepsEmpty: true)
-        ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 12) {
-                ForEach(groups) { group in
-                    BoardColumn(store: store, project: project, group: group, field: field)
-                        .modifier(ColumnWidth(isCompact: sizeClass == .compact))
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(groups) { group in
+                        BoardColumn(store: store, project: project, group: group, field: field)
+                            .modifier(ColumnWidth(isCompact: sizeClass == .compact))
+                    }
                 }
+                .scrollTargetLayout()
+                .padding(.vertical, 12)
             }
-            .scrollTargetLayout()
-            .padding(.vertical, 12)
+            .onChange(of: store.cursor) {
+                if store.showsCursor, let cursor = store.cursor { withAnimation { scroll.scrollTo(cursor.groupID) } }
+            }
         }
+        .cardKeys(store, groups, sideBySide: true, focus: focus)
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned(limitBehavior: sizeClass == .compact ? .always : .never))
     }
@@ -51,14 +58,20 @@ private struct BoardColumn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            ScrollView {
-                LazyVStack(spacing: 9) {
-                    ForEach(group.cards) { card in cell(card) }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVStack(spacing: 9) {
+                        ForEach(group.cards) { card in cell(card) }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 12)
+                .scrollIndicators(.never)
+                // Also at first, because the keys can reach a column that wasn't drawn yet.
+                .onChange(of: store.cursor, initial: true) {
+                    if store.showsCursor, let cursor = store.cursor, cursor.groupID == group.id { scroll.scrollTo(cursor.cardID) }
+                }
             }
-            .scrollIndicators(.never)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(.quaternary.opacity(isTargeted ? 0.75 : 0.35), in: .rect(cornerRadius: 20))
@@ -67,15 +80,17 @@ private struct BoardColumn: View {
             for id in ids { store.drop(id, in: group, by: field) }
             return true
         } isTargeted: { isTargeted = $0 && canDrop }
+        .cardDrop(isAllowed: canDrop)
         .animation(.easeOut(duration: 0.15), value: isTargeted)
     }
 
     private func cell(_ card: Card) -> some View {
-        Button { store.openCardID = card.id } label: {
-            CardView(card: card, project: project, hiddenFieldID: field?.id, isOpen: store.openCardID == card.id)
+        Button { store.openCard(card.id, in: group.id) } label: {
+            CardView(card: card, project: project, hiddenFieldID: field?.id, isOpen: store.openCardID == card.id,
+                     hasCursor: store.showsCursor && store.cursor == CardCursor(groupID: group.id, cardID: card.id))
         }
-        .buttonStyle(.plain)
-        .draggable(card.id)
+        .cardButton()
+        .cardDrag(card.id)
         .contextMenu { CardMenu(store: store, project: project, card: card) }
         .modifier(DropAbove(isEnabled: project.canEdit) { ids in
             for id in ids { store.drop(id, in: group, by: field, before: card.id) }
@@ -155,5 +170,6 @@ private struct DropAbove: ViewModifier {
                 perform(ids)
                 return true
             } isTargeted: { isTargeted = $0 && isEnabled }
+            .cardDrop(isAllowed: isEnabled)
     }
 }

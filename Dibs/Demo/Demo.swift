@@ -6,6 +6,7 @@ actor DemoService: BoardService {
     nonisolated static let summary = ProjectSummary(id: "demo", title: "Trailhead", owner: "demo", number: 1)
 
     private var snapshot: Snapshot
+    private var archived: [Card] = []
     private var bodies: [String: String]
     private var comments: [String: [CardDetail.Comment]]
     private var nextNumber = 200
@@ -109,7 +110,14 @@ actor DemoService: BoardService {
 
     func archive(cardID: String, projectID: String) async throws {
         try await change()
+        archived += snapshot.cards.filter { $0.id == cardID }
         snapshot.cards.removeAll { $0.id == cardID }
+    }
+
+    func unarchive(cardID: String, projectID: String) async throws {
+        try await change()
+        snapshot.cards += archived.filter { $0.id == cardID }
+        archived.removeAll { $0.id == cardID }
     }
 
     func addComment(_ body: String, to card: Card) async throws {

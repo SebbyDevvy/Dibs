@@ -144,6 +144,95 @@ import Testing
         #expect(await open().commentDrafts.isEmpty)
     }
 
+    @Test func anOpenCardFollowsTheArrowKeys() async {
+        let store = await store()
+        let groups = Grouping.groups(store.cards, by: store.columnField, today: store.today, keepsEmpty: true)
+        store.moveCursor(.down, in: groups, sideBySide: true)
+        #expect(store.cursor != nil && store.openCardID == nil, "Arrows alone don't open anything")
+        store.openCard("card115", in: "s3")
+        store.moveCursor(.down, in: groups, sideBySide: true)
+        #expect(store.openCardID == "card117" && store.cursor?.cardID == "card117")
+        // Opened another way, such as from a link in the panel.
+        store.openCardID = "card101"
+        store.moveCursor(.down, in: groups, sideBySide: true)
+        #expect(store.openCardID == "card115")
+    }
+
+    /// One undo step for each change, as when a person makes them one at a time.
+    private func undoable() async -> (BoardStore, UndoManager) {
+        let (store, manager) = (await store(), UndoManager())
+        manager.groupsByEvent = false
+        store.undoManager = manager
+        return (store, manager)
+    }
+
+    private func step(_ manager: UndoManager, _ change: () -> Void) {
+        manager.beginUndoGrouping()
+        change()
+        manager.endUndoGrouping()
+    }
+
+    @Test func changesCanBeUndoneAndRedone() async throws {
+        let (store, manager) = await undoable()
+        let before = try number(115, in: store)
+        step(manager) { store.apply(.field("status", .option("s5")), to: "card115") }
+        #expect(manager.undoActionName == "Change Status")
+        manager.undo()
+        #expect(try number(115, in: store) == before)
+        manager.redo()
+        #expect(try number(115, in: store).values["status"] == .option("s5"))
+        manager.undo()
+        await store.waitForSaves()
+        await store.refresh(everything: true)
+        #expect(try number(115, in: store).values == before.values)
+    }
+
+    @Test func aDropIsUndoneInOneStep() async throws {
+        let (store, manager) = await undoable()
+        let before = store.cards
+        let groups = Grouping.groups(store.cards, by: store.columnField, today: store.today, keepsEmpty: true)
+        let review = try #require(groups.first { $0.title == "In review" })
+        step(manager) { store.drop("card125", in: review, by: store.columnField, before: "card118") }
+        #expect(store.cards != before)
+        manager.undo()
+        #expect(store.cards == before)
+        #expect(!manager.canUndo)
+    }
+
+    @Test func undoLeavesSomeoneElsesChangeAlone() async throws {
+        let (store, manager) = await undoable()
+        let card = try number(115, in: store)
+        step(manager) { store.apply(.title("Mine"), to: card.id) }
+        await store.waitForSaves()
+        try await service.save(.title("Theirs"), card: card, project: try #require(store.project))
+        await store.refresh(everything: true)
+        manager.undo()
+        #expect(try number(115, in: store).title == "Theirs")
+        #expect(store.notice?.tone == .info)
+    }
+
+    @Test func aRefusedEditCannotBeUndone() async throws {
+        let (store, manager) = await undoable()
+        await service.failNextChange(GitHubError.api("no"))
+        step(manager) { store.apply(.title("Mine"), to: "card115") }
+        await store.waitForSaves()
+        #expect(!manager.canUndo)
+    }
+
+    @Test func archivingCanBeUndone() async throws {
+        let store = await store()
+        let manager = UndoManager()
+        store.undoManager = manager
+        let before = store.cards.map(\.id)
+        await store.archive("card115")
+        #expect(store.card("card115") == nil)
+        manager.undo()
+        for _ in 0..<200 where store.card("card115") == nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(store.cards.map(\.id) == before)
+        await store.refresh(everything: true)
+        #expect(store.card("card115") != nil)
+    }
+
     @Test func viewsCanBeChangedResetAndSaved() async throws {
         let store = await store()
         #expect(store.view.name == "Board" && !store.isViewChanged)

@@ -193,7 +193,7 @@ nonisolated enum Mutation: String, CaseIterable, Sendable {
     case addLabelsToLabelable, removeLabelsFromLabelable, addAssigneesToAssignable, removeAssigneesFromAssignable
     case addComment, updateIssueComment, deleteIssueComment
     case createIssue, addProjectV2DraftIssue, addProjectV2ItemById
-    case archiveProjectV2Item, updateProjectV2ItemPosition
+    case archiveProjectV2Item, unarchiveProjectV2Item, updateProjectV2ItemPosition
     case createProjectV2View, updateProjectV2View
 
     private var inputType: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() + "Input" }

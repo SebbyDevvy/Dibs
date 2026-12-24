@@ -44,6 +44,22 @@ nonisolated enum Edit: Equatable, Sendable {
         }
     }
 
+    /// Whether the card still has what this edit gave it. GitHub may list labels and people in another order.
+    func isShown(on card: Card) -> Bool {
+        switch self {
+        case .labels(let labels): Set(labels.map(\.id)) == Set(card.labels.map(\.id))
+        case .assignees(let people): Set(people.map(\.id)) == Set(card.assignees.map(\.id))
+        case .type(let type): type?.id == card.type?.id
+        case .field, .title, .state: reversed(on: card) == self
+        }
+    }
+
+    /// What the Undo menu calls the changed part.
+    func name(in project: Project) -> String {
+        if case .field(let id, _) = self { return project.field(id)?.name ?? "Field" }
+        return part.capitalized
+    }
+
     func isAllowed(on card: Card, in project: Project) -> Bool {
         guard project.canEdit else { return false }
         switch self {

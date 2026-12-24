@@ -3,6 +3,7 @@ import SwiftUI
 /// Search, filters and display options, above whichever layout is showing.
 struct FilterBar: View {
     @Bindable var store: BoardStore
+    var focus: FocusState<ProjectFocus?>.Binding
     var saveView: () -> Void
 
     @State private var isEditingFilter = false
@@ -55,6 +56,12 @@ struct FilterBar: View {
             TextField("Search or filter", text: $store.search)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
+                .focused(focus, equals: .search)
+                .onSubmit { focus.wrappedValue = .cards }
+                .onKeyPress(.escape) {
+                    focus.wrappedValue = .cards
+                    return .handled
+                }
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.done)

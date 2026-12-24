@@ -287,6 +287,10 @@ nonisolated struct GitHubService: BoardService {
         try await perform(.archiveProjectV2Item, ["projectId": .string(projectID), "itemId": .string(cardID)])
     }
 
+    func unarchive(cardID: String, projectID: String) async throws {
+        try await perform(.unarchiveProjectV2Item, ["projectId": .string(projectID), "itemId": .string(cardID)])
+    }
+
     func addComment(_ body: String, to card: Card) async throws {
         guard let id = card.contentID else { return }
         try await perform(.addComment, ["subjectId": .string(id), "body": .string(body)])
