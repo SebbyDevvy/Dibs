@@ -220,31 +220,60 @@ nonisolated struct GitHubService: BoardService {
         try await perform(.updateProjectV2ItemPosition, ["projectId": .string(projectID), "itemId": .string(cardID), "afterId": JSONValue(after)])
     }
 
-    func create(_ new: NewCard, in project: Project) async throws -> Card {
-        let itemID: String
-        if let repository = new.repository {
-            var input: [String: JSONValue] = [
-                "repositoryId": .string(repository.id), "title": .string(new.title), "body": .string(new.body),
-                "labelIds": .strings(new.labels.map(\.id)), "assigneeIds": .strings(new.assignees.map(\.id)),
-            ]
-            if let type = new.type { input["issueTypeId"] = .string(type.id) }
-            if let parent = new.parentID { input["parentIssueId"] = .string(parent) }
-            let issue = try await create(.createIssue, input)
-            itemID = try await create(.addProjectV2ItemById, ["projectId": .string(project.id), "contentId": .string(issue)])
-        } else {
-            itemID = try await create(.addProjectV2DraftIssue, [
-                "projectId": .string(project.id), "title": .string(new.title), "body": .string(new.body),
-                "assigneeIds": .strings(new.assignees.map(\.id)),
-            ])
+    func create(_ new: NewCard, in project: Project) async throws -> CreatedCard {
+        var made = new.made
+        do {
+            if made == nil, let repository = new.repository {
+                var input: [String: JSONValue] = [
+                    "repositoryId": .string(repository.id), "title": .string(new.title), "body": .string(new.body),
+                    "labelIds": .strings(new.labels.map(\.id)), "assigneeIds": .strings(new.assignees.map(\.id)),
+                ]
+                if let type = new.type { input["issueTypeId"] = .string(type.id) }
+                if let parent = new.parentID { input["parentIssueId"] = .string(parent) }
+                made = .issue(try await create(.createIssue, input))
+            }
+            let itemID: String
+            switch made {
+            case .card(let id): itemID = id
+            case .issue(let id):
+                // Adding an issue twice is harmless. GitHub answers with the card it already has.
+                itemID = try await create(.addProjectV2ItemById, ["projectId": .string(project.id), "contentId": .string(id)])
+            case nil:
+                itemID = try await create(.addProjectV2DraftIssue, [
+                    "projectId": .string(project.id), "title": .string(new.title), "body": .string(new.body),
+                    "assigneeIds": .strings(new.assignees.map(\.id)),
+                ])
+            }
+            made = .card(itemID)
+            return await fill(try await item(itemID, project), with: new.values, in: project)
+        } catch {
+            guard let made else { throw error }
+            throw UnfinishedCard(made: made, reason: error)
         }
-        var card = try await item(itemID, project)
+    }
+
+    /// Saves the fields of a new card. One that fails doesn't take the card or the other fields with it.
+    private func fill(_ card: Card, with values: [String: FieldValue], in project: Project) async -> CreatedCard {
+        var created = CreatedCard(card: card)
         for field in project.editableFields where card.canEdit(field) {
-            guard let value = new.values[field.id] else { continue }
+            guard let value = values[field.id] else { continue }
+            // Only a refusal is about this one field. Offline or over the limit, the rest would fail too.
+            if let problem = created.problem {
+                guard case .api = problem as? GitHubError else {
+                    created.unsavedFields.append(field.name)
+                    continue
+                }
+            }
             let edit = Edit.field(field.id, value)
-            try await save(edit, card: card, project: project)
-            edit.apply(to: &card)
+            do {
+                try await save(edit, card: created.card, project: project)
+                edit.apply(to: &created.card)
+            } catch {
+                created.unsavedFields.append(field.name)
+                created.problem = error
+            }
         }
-        return card
+        return created
     }
 
     private func item(_ id: String, _ project: Project) async throws -> Card {
@@ -256,6 +285,10 @@ nonisolated struct GitHubService: BoardService {
 
     func archive(cardID: String, projectID: String) async throws {
         try await perform(.archiveProjectV2Item, ["projectId": .string(projectID), "itemId": .string(cardID)])
+    }
+
+    func unarchive(cardID: String, projectID: String) async throws {
+        try await perform(.unarchiveProjectV2Item, ["projectId": .string(projectID), "itemId": .string(cardID)])
     }
 
     func addComment(_ body: String, to card: Card) async throws {

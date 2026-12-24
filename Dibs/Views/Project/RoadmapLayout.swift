@@ -69,6 +69,7 @@ struct RoadmapLayout: View {
                     .frame(width: width)
                     .background(alignment: .topLeading) { bands(plan) }
                     .dropDestination(for: String.self, isEnabled: project.canEdit) { ids, session in drop(ids, at: session.location.x, plan) }
+                    .cardDrop(isAllowed: project.canEdit)
                     .modifier(DropFeedback { x in target.show(x.flatMap { span(at: $0, plan) }) })
                 }
             }
@@ -424,8 +425,8 @@ struct RoadmapLayout: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .draggable(bar.card.id)
+        .cardButton()
+        .cardDrag(bar.card.id)
         .contextMenu { CardMenu(store: store, project: project, card: bar.card) }
         .help(bar.card.title)
         .accessibilityLabel("\(bar.card.title), \(bar.start.formatted()) to \(bar.end.adding(days: -1).formatted())")
@@ -492,8 +493,8 @@ struct RoadmapLayout: View {
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .draggable(card.id)
+        .cardButton()
+        .cardDrag(card.id)
         .contextMenu { CardMenu(store: store, project: project, card: card) }
         .help(card.title)
     }

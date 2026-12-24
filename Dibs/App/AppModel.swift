@@ -11,7 +11,10 @@ final class AppModel {
     private(set) var projects: [ProjectSummary] = []
     private(set) var projectsError: String?
     private(set) var isLoadingProjects = false
-    private(set) var board: BoardStore?
+    private(set) var board: BoardStore? {
+        // Undo mustn't reach into a project that's no longer on screen.
+        didSet { if board !== oldValue { oldValue?.undoManager?.removeAllActions() } }
+    }
     /// Whether the form for a new task is open.
     var isCreating = false
 
@@ -102,6 +105,7 @@ final class AppModel {
             tokens.delete()
             cache.deleteAll()
             for key in [Key.viewer, Key.projects, Key.project, Key.organization] { defaults.removeObject(forKey: key) }
+            for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(BoardStore.draftsKey) { defaults.removeObject(forKey: key) }
         }
         account = .signedOut
         (service, viewer, board, projects, projectsError) = (nil, nil, nil, [], nil)

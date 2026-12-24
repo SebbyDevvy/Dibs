@@ -44,6 +44,22 @@ nonisolated enum Edit: Equatable, Sendable {
         }
     }
 
+    /// Whether the card still has what this edit gave it. GitHub may list labels and people in another order.
+    func isShown(on card: Card) -> Bool {
+        switch self {
+        case .labels(let labels): Set(labels.map(\.id)) == Set(card.labels.map(\.id))
+        case .assignees(let people): Set(people.map(\.id)) == Set(card.assignees.map(\.id))
+        case .type(let type): type?.id == card.type?.id
+        case .field, .title, .state: reversed(on: card) == self
+        }
+    }
+
+    /// What the Undo menu calls the changed part.
+    func name(in project: Project) -> String {
+        if case .field(let id, _) = self { return project.field(id)?.name ?? "Field" }
+        return part.capitalized
+    }
+
     func isAllowed(on card: Card, in project: Project) -> Bool {
         guard project.canEdit else { return false }
         switch self {
@@ -66,4 +82,35 @@ nonisolated struct NewCard: Equatable, Sendable {
     var assignees: [Person] = []
     var parentID: String?
     var values: [String: FieldValue] = [:]
+    /// What an earlier try already made, so trying again goes on from there instead of making a second one.
+    var made: Made?
+
+    enum Made: Equatable, Sendable {
+        /// The id of an issue that isn't known to be on the project yet.
+        case issue(String)
+        /// The id of a card on the project.
+        case card(String)
+    }
+}
+
+/// A new task that is on the project.
+nonisolated struct CreatedCard: Sendable {
+    var card: Card
+    /// Names of the fields that couldn't be saved, and why.
+    var unsavedFields: [String] = []
+    var problem: (any Error)?
+}
+
+/// Part of a new task was made before something went wrong. Put `made` in the `NewCard` to finish it.
+nonisolated struct UnfinishedCard: LocalizedError {
+    var made: NewCard.Made
+    var reason: any Error
+
+    var errorDescription: String? {
+        let start = switch made {
+        case .issue: "The issue is on GitHub, but couldn't be added to this project."
+        case .card: "The task was made, but couldn't be loaded."
+        }
+        return "\(start) \(reason.localizedDescription)"
+    }
 }

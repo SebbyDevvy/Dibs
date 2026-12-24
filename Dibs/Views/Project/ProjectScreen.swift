@@ -5,6 +5,8 @@ struct ProjectScreen: View {
     @Bindable var store: BoardStore
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.undoManager) private var undoManager
+    @FocusState private var focus: ProjectFocus?
     @State private var isNamingView = false
     @State private var viewName = ""
 
@@ -14,7 +16,7 @@ struct ProjectScreen: View {
             .background(Color.page)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if store.project != nil {
-                    FilterBar(store: store) {
+                    FilterBar(store: store, focus: $focus) {
                         viewName = ""
                         isNamingView = true
                     }
@@ -26,6 +28,10 @@ struct ProjectScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { toolbar }
+            .onChange(of: undoManager, initial: true) { store.undoManager = undoManager }
+            .onChange(of: store.findRequests) { focus = .search }
+            // Opening or closing a card hands the arrow keys back to the board.
+            .onChange(of: store.openCardID) { focus = .cards }
             .inspector(isPresented: isCardOpen) {
                 if let card = store.card(store.openCardID) {
                     CardDetailView(store: store, card: card)
@@ -73,8 +79,8 @@ struct ProjectScreen: View {
                 }
             } else {
                 switch store.view.layout {
-                case .board: BoardLayout(store: store, project: project, cards: cards)
-                case .table: TableLayout(store: store, project: project, cards: cards)
+                case .board: BoardLayout(store: store, project: project, cards: cards, focus: $focus)
+                case .table: TableLayout(store: store, project: project, cards: cards, focus: $focus)
                 case .roadmap: RoadmapLayout(store: store, project: project, cards: cards)
                 }
             }
