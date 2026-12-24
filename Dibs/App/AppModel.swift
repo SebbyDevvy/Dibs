@@ -102,6 +102,7 @@ final class AppModel {
             tokens.delete()
             cache.deleteAll()
             for key in [Key.viewer, Key.projects, Key.project, Key.organization] { defaults.removeObject(forKey: key) }
+            for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(BoardStore.draftsKey) { defaults.removeObject(forKey: key) }
         }
         account = .signedOut
         (service, viewer, board, projects, projectsError) = (nil, nil, nil, [], nil)
