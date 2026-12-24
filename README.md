@@ -26,7 +26,7 @@ To run it on your own iPhone or iPad, copy `Config/Local.example.xcconfig` to `C
 
 ## Signing in
 
-The app connects with a GitHub access token that you make and paste in.
+The app connects with a GitHub access token that you make and paste in, limited to one organization.
 With a GitHub OAuth app it can use a one-time code instead. [docs/SIGN-IN.md](docs/SIGN-IN.md) explains both.
 
 ## Privacy

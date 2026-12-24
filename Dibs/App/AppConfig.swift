@@ -13,7 +13,7 @@ nonisolated enum AppConfig {
     /// See docs/SIGN-IN.md for how to make one.
     static let gitHubClientID = ""
 
-    /// What the app may do with an account: projects, issues (including private ones) and organization names.
+    /// What a one-time code or classic token may do: projects, issues (including private ones) and organization names.
     static let gitHubScopes = ["project", "repo", "read:org"]
 
     #if DEBUG

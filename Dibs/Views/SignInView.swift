@@ -5,16 +5,14 @@ struct SignInView: View {
 
     @State private var code: DeviceFlow.Code?
     @State private var isUsingToken = AppConfig.gitHubClientID.isEmpty
+    @State private var organization = ""
     @State private var token = ""
     @State private var isWorking = false
     @State private var error: String?
     @State private var attempt: Task<Void, Never>?
     @Environment(\.openURL) private var openURL
 
-    private var tokenPage: URL {
-        let scopes = AppConfig.gitHubScopes.joined(separator: ",")
-        return URL(string: "https://github.com/settings/tokens/new?description=\(AppConfig.name)&scopes=\(scopes)")!
-    }
+    private var organizationName: String { organization.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         ScrollView {
@@ -85,9 +83,19 @@ struct SignInView: View {
 
     private var tokenForm: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("1. Make an access token on GitHub. The page opens with the right boxes already ticked.")
-            Link(destination: tokenPage) { Label("Open GitHub", systemImage: "arrow.up.right.square") }
-            Text("2. Paste it here. It's kept in this device's Keychain and sent only to GitHub.")
+            Text("1. Which organization are your projects in? Use its name from the address, as in github.com/name.")
+            TextField("Organization", text: $organization)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+            Text("2. Make an access token on GitHub. The permissions are filled in. Under Repository access, choose the repositories on your board.")
+            Link(destination: AccessToken.fineGrainedPage(organization: organizationName, device: Feedback.deviceKind)) {
+                Label("Open GitHub", systemImage: "arrow.up.right.square")
+            }
+            .disabled(organizationName.isEmpty)
+            Text("3. Paste it here. It's kept in this device's Keychain and sent only to GitHub.")
             SecureField("Access token", text: $token)
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
@@ -104,6 +112,11 @@ struct SignInView: View {
                 }
             }
             .controlSize(.large)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("For projects in a personal account, GitHub only allows a classic token.").foregroundStyle(.secondary)
+                Link("Make a Classic Token", destination: AccessToken.classicPage)
+            }
+            .font(.callout)
         }
         .padding(20)
         .background(Color.surface, in: .rect(cornerRadius: 20))
@@ -118,7 +131,7 @@ struct SignInView: View {
         }
     }
 
-    private func useToken() { run { try await model.signIn(token: token) } }
+    private func useToken() { run { try await model.signIn(token: token, organization: organization) } }
 
     private func cancel() {
         attempt?.cancel()

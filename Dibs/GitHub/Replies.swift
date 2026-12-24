@@ -42,12 +42,14 @@ nonisolated struct ProjectsReply: Decodable {
     }
 
     var viewer: Viewer
+    /// Only when asked for by name.
+    var organization: Organization?
 
     var person: Person { Person(id: viewer.id, login: viewer.login, name: viewer.name, avatarUrl: viewer.avatarUrl) }
 
     /// Organizations first, since that's where shared work lives. Closed projects are left out.
     var projects: [ProjectSummary] {
-        let shared = (viewer.organizations?.nodes ?? []).flatMap { owner in
+        let shared = ((viewer.organizations?.nodes ?? []) + [organization].compactMap(\.self)).flatMap { owner in
             (owner.projectsV2?.nodes ?? []).map { $0.project(owner: owner.login) }
         }
         let own = (viewer.projectsV2?.nodes ?? []).map { $0.project(owner: viewer.login) }
@@ -339,8 +341,14 @@ nonisolated struct RepositoryReply: Decodable {
 
 nonisolated struct MyRepositoriesReply: Decodable {
     struct Repository: Decodable { var nameWithOwner: String; var hasIssuesEnabled: Bool; var isArchived: Bool }
-    struct Viewer: Decodable { var repositories: Nodes<Repository> }
-    var viewer: Viewer
+    struct Owner: Decodable { var repositories: Nodes<Repository> }
+    var viewer: Owner?
+    var organization: Owner?
+
+    /// Where a new issue can go.
+    var names: [String] {
+        ((viewer ?? organization)?.repositories.nodes ?? []).filter { $0.hasIssuesEnabled && !$0.isArchived }.map(\.nameWithOwner)
+    }
 }
 
 /// The id of whatever a mutation made, wherever it sits in the reply.

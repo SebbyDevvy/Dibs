@@ -21,7 +21,7 @@ final class AppModel {
     private let defaults: UserDefaults
 
     private enum Key {
-        static let viewer = "viewer", projects = "projects", project = "project"
+        static let viewer = "viewer", projects = "projects", project = "project", organization = "organization"
     }
 
     init(tokens: TokenStore = TokenStore(), cache: SnapshotCache = .standard, defaults: UserDefaults = .standard) {
@@ -39,7 +39,9 @@ final class AppModel {
         }
         if ProcessInfo.processInfo.arguments.contains("--demo") { return startDemo() }
         #endif
-        if let token = tokens.load() { begin(GitHubService(client: GraphQLClient(token: token))) }
+        if let token = tokens.load() {
+            begin(GitHubService(client: GraphQLClient(token: token), organization: defaults.string(forKey: Key.organization)))
+        }
     }
 
     /// Shows what was on screen last time. The network fills in the rest.
@@ -53,11 +55,35 @@ final class AppModel {
 
     // MARK: Signing in
 
+    enum SignInProblem: LocalizedError, Equatable {
+        case needsOrganization
+        case noProjects(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .needsOrganization: "Enter the organization this token is for."
+            case .noProjects(let organization):
+                """
+                No open projects found in \(organization). Check the spelling, and that the token has \(organization) as its resource owner. \
+                Some organizations also have to approve a token before it works.
+                """
+            }
+        }
+    }
+
     /// Checks the token with GitHub before keeping it.
-    func signIn(token: String) async throws {
-        let service = GitHubService(client: GraphQLClient(token: token.trimmingCharacters(in: .whitespacesAndNewlines)))
+    /// - Parameter organization: Needed for a fine-grained token, and not used for any other.
+    func signIn(token: String, organization: String = "") async throws {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = organization.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isFineGrained = AccessToken.isFineGrained(token)
+        if isFineGrained, name.isEmpty { throw SignInProblem.needsOrganization }
+
+        let service = GitHubService(client: GraphQLClient(token: token), organization: isFineGrained ? name : nil)
         let (viewer, projects) = try await service.projects()
-        try tokens.save(service.client.token)
+        if isFineGrained, projects.isEmpty { throw SignInProblem.noProjects(name) }
+        try tokens.save(token)
+        defaults.set(service.organization, forKey: Key.organization)
         begin(service)
         show(viewer, projects)
     }
@@ -75,7 +101,7 @@ final class AppModel {
         if account == .gitHub {
             tokens.delete()
             cache.deleteAll()
-            for key in [Key.viewer, Key.projects, Key.project] { defaults.removeObject(forKey: key) }
+            for key in [Key.viewer, Key.projects, Key.project, Key.organization] { defaults.removeObject(forKey: key) }
         }
         account = .signedOut
         (service, viewer, board, projects, projectsError) = (nil, nil, nil, [], nil)

@@ -9,6 +9,13 @@ nonisolated enum Queries {
     }
     """
 
+    static let organizationProjects = """
+    query($organization: String!) {
+      viewer { id login name avatarUrl }
+      organization(login: $organization) { login projectsV2(first: 50) { nodes { id title number closed } } }
+    }
+    """
+
     static let viewer = "query { viewer { id login name avatarUrl } }"
 
     static let project = """
@@ -162,6 +169,14 @@ nonisolated enum Queries {
         repositories(first: 100, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], orderBy: { field: PUSHED_AT, direction: DESC }) {
           nodes { nameWithOwner hasIssuesEnabled isArchived }
         }
+      }
+    }
+    """
+
+    static let organizationRepositories = """
+    query($organization: String!) {
+      organization(login: $organization) {
+        repositories(first: 100, orderBy: { field: PUSHED_AT, direction: DESC }) { nodes { nameWithOwner hasIssuesEnabled isArchived } }
       }
     }
     """

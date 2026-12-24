@@ -34,13 +34,22 @@ enum Feedback {
         return "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
     }
 
+    /// Such as "iPhone".
+    static var deviceKind: String {
+        #if os(macOS)
+        "Mac"
+        #else
+        UIDevice.current.model
+        #endif
+    }
+
     /// Such as "iPhone, iOS 26.1".
     static var device: String {
         #if os(macOS)
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        return "Mac, macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+        return "\(deviceKind), macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
         #else
-        return "\(UIDevice.current.model), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
+        return "\(deviceKind), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
         #endif
     }
 }

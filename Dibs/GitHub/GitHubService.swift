@@ -2,10 +2,18 @@ import Foundation
 
 nonisolated struct GitHubService: BoardService {
     var client: GraphQLClient
+    /// Set for a fine-grained token, which reaches one organization. Otherwise everything the account can see is listed.
+    var organization: String?
 
     // MARK: Loading
 
     func projects() async throws -> (viewer: Person, projects: [ProjectSummary]) {
+        if let organization {
+            let reply = try await client.send(
+                Queries.organizationProjects, ["organization": .string(organization)], as: ProjectsReply.self, allowsPartial: true
+            )
+            return (reply.person, reply.projects)
+        }
         // One organization may need its own sign-in. The others should still show.
         let reply = try await client.send(Queries.projects, as: ProjectsReply.self, allowsPartial: true)
         return (reply.person, reply.projects)
@@ -93,8 +101,14 @@ nonisolated struct GitHubService: BoardService {
     }
 
     func repositories() async throws -> [String] {
-        try await client.send(Queries.myRepositories, as: MyRepositoriesReply.self, allowsPartial: true)
-            .viewer.repositories.nodes.filter { $0.hasIssuesEnabled && !$0.isArchived }.map(\.nameWithOwner)
+        let reply = if let organization {
+            try await client.send(
+                Queries.organizationRepositories, ["organization": .string(organization)], as: MyRepositoriesReply.self, allowsPartial: true
+            )
+        } else {
+            try await client.send(Queries.myRepositories, as: MyRepositoriesReply.self, allowsPartial: true)
+        }
+        return reply.names
     }
 
     func repository(_ name: String) async throws -> RepositoryInfo {
