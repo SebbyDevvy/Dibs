@@ -19,7 +19,8 @@ nonisolated protocol BoardService: Sendable {
 
     func repositories() async throws -> [String]
     func repository(_ name: String) async throws -> RepositoryInfo
-    func create(_ new: NewCard, in project: Project) async throws -> Card
+    /// Throws `UnfinishedCard` when something was made but isn't a usable card yet.
+    func create(_ new: NewCard, in project: Project) async throws -> CreatedCard
     func archive(cardID: String, projectID: String) async throws
 
     func addComment(_ body: String, to card: Card) async throws

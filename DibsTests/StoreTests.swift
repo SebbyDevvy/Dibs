@@ -111,6 +111,39 @@ import Testing
         #expect(store.card(card.id) == nil && store.openCardID == nil)
     }
 
+    @Test func tryingAgainFinishesTheSameTask() async throws {
+        let store = await store()
+        var new = NewCard(title: "Fresh", repository: await service.repository(Demo.repository))
+        await service.failNextAdd(GitHubError.offline)
+        let unfinished = await #expect(throws: UnfinishedCard.self) { try await store.create(new) }
+        #expect(await service.looseIssues.count == 1)
+        new.made = unfinished?.made
+        try await store.create(new)
+        #expect(store.cards.count { $0.title == "Fresh" } == 1)
+        #expect(await service.looseIssues.isEmpty)
+    }
+
+    @Test func unsentCommentsAreKept() async throws {
+        let name = "dibs.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        func open() async -> BoardStore {
+            let store = BoardStore(projectID: "demo", service: service, defaults: defaults)
+            await store.refresh()
+            return store
+        }
+        await open().commentDrafts["card115"] = "Half a thou"
+
+        let store = await open()
+        let card = try number(115, in: store)
+        #expect(store.commentDrafts == ["card115": "Half a thou"])
+        await service.failNextChange(GitHubError.offline)
+        await #expect(throws: GitHubError.offline) { try await store.addComment("Half a thou", to: card) }
+        #expect(store.commentDrafts["card115"] != nil)
+        try await store.addComment("Half a thou", to: card)
+        #expect(await open().commentDrafts.isEmpty)
+    }
+
     @Test func viewsCanBeChangedResetAndSaved() async throws {
         let store = await store()
         #expect(store.view.name == "Board" && !store.isViewChanged)

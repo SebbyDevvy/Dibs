@@ -72,6 +72,7 @@ extension MarkdownTextView: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.view?.isEditable = context.environment.isEnabled
         context.coordinator.text = $text
         proxy.coordinator = context.coordinator
         guard let view = context.coordinator.view, !view.hasMarkedText(), view.string != text else { return }
@@ -113,6 +114,7 @@ extension MarkdownTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
+        view.isEditable = context.environment.isEnabled
         context.coordinator.text = $text
         proxy.coordinator = context.coordinator
         if view.markedTextRange == nil, view.text != text { view.text = text }

@@ -46,6 +46,11 @@ final class BoardStore {
     private var newCardID: String?
 
     private(set) var details: [String: CardDetail] = [:]
+    /// Comments being written, by card id. Kept until they're sent, also when the card or the app is closed.
+    var commentDrafts: [String: String] = [:] {
+        didSet { defaults?.set(commentDrafts, forKey: Self.draftsKey + projectID) }
+    }
+    static let draftsKey = "comments."
     private var repositoryInfo: [String: RepositoryInfo] = [:]
 
     private let cache: SnapshotCache?
@@ -66,6 +71,7 @@ final class BoardStore {
         self.cache = cache
         self.defaults = defaults
         self.now = now
+        commentDrafts = defaults?.dictionary(forKey: Self.draftsKey + projectID) as? [String: String] ?? [:]
         if let saved = cache?.load(projectID) { show(saved) }
     }
 
@@ -313,6 +319,8 @@ final class BoardStore {
 
     func addComment(_ body: String, to card: Card) async throws {
         try await service.addComment(body, to: card)
+        // Anything typed while it was being sent stays.
+        if commentDrafts[card.id] == body { commentDrafts[card.id] = nil }
         _ = try? await loadDetail(of: card)
     }
 
@@ -335,10 +343,14 @@ final class BoardStore {
 
     func create(_ new: NewCard) async throws {
         guard let project else { return }
-        let card = try await service.create(new, in: project)
+        let created = try await service.create(new, in: project)
+        let card = created.card
         if self.card(card.id) == nil { snapshot?.cards.append(card) }
         saveCache()
         newCardID = card.id
+        if let problem = created.problem {
+            report("The task was made, but without \(created.unsavedFields.formatted(.list(type: .and))).", problem)
+        }
     }
 
     /// Opens the card that was just made. Called once its form is gone, because iPhone can't show the card while a sheet is closing.

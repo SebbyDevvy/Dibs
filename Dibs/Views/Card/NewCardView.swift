@@ -9,6 +9,7 @@ struct NewCardView: View {
     @State private var repositoryName: String?
     @State private var isSaving = false
     @State private var error: String?
+    @State private var isConfirmingDiscard = false
     @FocusState private var isTitleFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -18,6 +19,10 @@ struct NewCardView: View {
             return !field.options.isEmpty || !field.iterations.isEmpty || field.kind == .number
         } ?? []
     }
+
+    private var hasText: Bool { !new.title.isEmpty || !new.body.isEmpty }
+    /// Once part of it is on GitHub, changes here would no longer reach it.
+    private var isLocked: Bool { isSaving || new.made != nil }
 
     private var canSave: Bool {
         !new.title.trimmingCharacters(in: .whitespaces).isEmpty && !isSaving && (repositoryName == nil || new.repository != nil)
@@ -31,9 +36,11 @@ struct NewCardView: View {
                         .textFieldStyle(.plain)
                         .font(.title2.bold())
                         .focused($isTitleFocused)
+                        .disabled(isLocked)
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).textSelection(.enabled) }
-                    values
+                    values.disabled(isLocked)
                     MarkdownEditor(text: $new.body, prompt: "Describe it. Markdown works here.", repository: repositoryName, minHeight: 200)
+                        .disabled(isLocked)
                 }
                 .padding(20)
             }
@@ -42,15 +49,24 @@ struct NewCardView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(isSaving ? "Adding…" : "Add", action: save).disabled(!canSave) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if hasText { isConfirmingDiscard = true } else { dismiss() } }
+                        .disabled(isSaving)
+                        .confirmationDialog(new.made == nil ? "Discard this task?" : "Stop here?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button(new.made == nil ? "Discard" : "Close", role: .destructive) { dismiss() }
+                            Button(new.made == nil ? "Keep Editing" : "Go Back", role: .cancel) {}
+                        } message: {
+                            if new.made != nil { Text("What was already made stays on GitHub.") }
+                        }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button(isSaving ? "Adding…" : new.made == nil ? "Add" : "Try Again", action: save).disabled(!canSave) }
             }
         }
         .frame(idealWidth: 700, idealHeight: 640)
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 520)
         #endif
-        .interactiveDismissDisabled(!new.title.isEmpty || !new.body.isEmpty)
+        .interactiveDismissDisabled(hasText)
         .task { await prepare() }
         .task(id: repositoryName) { await loadRepository() }
     }
@@ -160,7 +176,10 @@ struct NewCardView: View {
                 new.title = new.title.trimmingCharacters(in: .whitespacesAndNewlines).replacing("\n", with: " ")
                 try await store.create(new)
                 dismiss()
-            } catch { self.error = error.localizedDescription }
+            } catch {
+                if let unfinished = error as? UnfinishedCard { new.made = unfinished.made }
+                self.error = error.localizedDescription
+            }
             isSaving = false
         }
     }

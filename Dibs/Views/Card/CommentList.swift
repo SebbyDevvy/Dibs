@@ -5,13 +5,13 @@ struct CommentList: View {
     var card: Card
     var detail: CardDetail
 
-    @State private var draft = ""
     @State private var editing: CardDetail.Comment?
     @State private var deleting: CardDetail.Comment?
     @State private var isSending = false
     @State private var error: String?
     @Environment(\.openURL) private var openURL
 
+    private var draft: String { store.commentDrafts[card.id] ?? "" }
     private var canSend: Bool { !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -23,7 +23,7 @@ struct CommentList: View {
             ForEach(detail.comments) { comment in row(comment) }
             // The button sits inside the field, so the keyboard never covers it.
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("Add a comment", text: $draft, axis: .vertical)
+                TextField("Add a comment", text: Binding { draft } set: { store.commentDrafts[card.id] = $0.isEmpty ? nil : $0 }, axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...10)
                     .padding(.vertical, 6)
@@ -79,10 +79,8 @@ struct CommentList: View {
     }
 
     private func send() {
-        perform {
-            try await store.addComment(draft, to: card)
-            draft = ""
-        }
+        let body = draft
+        perform { try await store.addComment(body, to: card) }
     }
 
     private func perform(_ work: @escaping () async throws -> Void) {
@@ -103,6 +101,7 @@ private struct CommentEditor: View {
     @State private var text = ""
     @State private var isSaving = false
     @State private var error: String?
+    @State private var isConfirmingDiscard = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -117,7 +116,14 @@ private struct CommentEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if text == comment.body { dismiss() } else { isConfirmingDiscard = true } }
+                        .disabled(isSaving)
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard", role: .destructive) { dismiss() }
+                            Button("Keep Editing", role: .cancel) {}
+                        }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(isSaving || text.isEmpty) }
             }
         }

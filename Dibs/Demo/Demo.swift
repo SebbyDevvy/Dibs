@@ -12,6 +12,9 @@ actor DemoService: BoardService {
     /// Set by tests to make the next change fail.
     private var failure: (any Error)?
     private var loadFailure: (any Error)?
+    private var addFailure: (any Error)?
+    /// Issues that were made but never reached the project.
+    private(set) var looseIssues: [String] = []
 
     init(today: CalendarDay = CalendarDay(.now)) {
         snapshot = Demo.snapshot(today: today)
@@ -24,6 +27,8 @@ actor DemoService: BoardService {
     }
 
     func failNextChange(_ error: any Error) { failure = error }
+    /// The next new task gets its issue, but isn't added to the project.
+    func failNextAdd(_ error: any Error) { addFailure = error }
     func failNextLoad(_ error: any Error) { loadFailure = error }
 
     private func checkLoad() throws {
@@ -82,9 +87,15 @@ actor DemoService: BoardService {
         RepositoryInfo(id: "repo", name: name, labels: Demo.labels, people: Demo.people, types: Demo.types)
     }
 
-    func create(_ new: NewCard, in project: Project) async throws -> Card {
+    func create(_ new: NewCard, in project: Project) async throws -> CreatedCard {
         try await change()
-        nextNumber += 1
+        if new.made == nil { nextNumber += 1 }
+        if let addFailure {
+            self.addFailure = nil
+            looseIssues.append("content\(nextNumber)")
+            throw UnfinishedCard(made: .issue("content\(nextNumber)"), reason: addFailure)
+        }
+        looseIssues.removeAll { new.made == .issue($0) }
         let isDraft = new.repository == nil
         let card = Card(
             id: "new\(nextNumber)", contentID: "content\(nextNumber)", kind: isDraft ? .draft : .issue, number: isDraft ? nil : nextNumber,
@@ -93,7 +104,7 @@ actor DemoService: BoardService {
         )
         snapshot.cards.append(card)
         bodies[card.id] = new.body
-        return card
+        return CreatedCard(card: card)
     }
 
     func archive(cardID: String, projectID: String) async throws {
