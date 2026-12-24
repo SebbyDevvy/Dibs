@@ -103,6 +103,18 @@ struct MarkdownEditingTests {
         #expect(next == State(text: new, selection: new.count..<new.count))
     }
 
+    @Test(arguments: [("one two", "one **two**"), ("aaa", "aa"), ("👩‍💻 é", "👩‍💻 **é**"), ("same", "same"), ("", "new"), ("a\n", "a\n- ")])
+    func onlyTheDifferenceIsReplaced(old: String, new: String) {
+        let change = MarkdownEditing.change(from: old, to: new)
+        #expect((old as NSString).replacingCharacters(in: change.range, with: change.new) == new)
+    }
+
+    @Test func selectionsSurviveEmoji() throws {
+        let state = State(text: "👩‍💻 word", selection: 2..<6)
+        #expect(state.nsSelection == NSRange(location: 6, length: 4))
+        #expect(State(text: state.text, nsSelection: state.nsSelection) == state)
+    }
+
     @Test func returnOnAnEmptyItemEndsTheList() {
         let next = MarkdownEditing.continueList(from: "- one\n- ", to: State(text: "- one\n- \n", selection: 9..<9))
         #expect(next == State(text: "- one\n", selection: 6..<6))

@@ -11,6 +11,7 @@ actor DemoService: BoardService {
     private var nextNumber = 200
     /// Set by tests to make the next change fail.
     private var failure: (any Error)?
+    private var loadFailure: (any Error)?
 
     init(today: CalendarDay = CalendarDay(.now)) {
         snapshot = Demo.snapshot(today: today)
@@ -23,6 +24,12 @@ actor DemoService: BoardService {
     }
 
     func failNextChange(_ error: any Error) { failure = error }
+    func failNextLoad(_ error: any Error) { loadFailure = error }
+
+    private func checkLoad() throws {
+        defer { loadFailure = nil }
+        if let loadFailure { throw loadFailure }
+    }
 
     private func change() async throws {
         try await Task.sleep(for: .milliseconds(5))
@@ -34,8 +41,15 @@ actor DemoService: BoardService {
 
     func projects() -> (viewer: Person, projects: [ProjectSummary]) { (Self.viewer, [Self.summary]) }
 
-    func load(projectID: String, partial: @escaping @Sendable (Snapshot) async -> Void) async throws -> Snapshot { snapshot }
-    func update(_ snapshot: Snapshot) -> Snapshot? { self.snapshot }
+    func load(projectID: String, partial: @escaping @Sendable (Snapshot) async -> Void) async throws -> Snapshot {
+        try checkLoad()
+        return snapshot
+    }
+
+    func update(_ snapshot: Snapshot) throws -> Snapshot? {
+        try checkLoad()
+        return self.snapshot
+    }
 
     func detail(of card: Card) -> CardDetail {
         let children = snapshot.cards.filter { $0.parent?.id == card.contentID }

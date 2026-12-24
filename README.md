@@ -7,7 +7,7 @@ Everything stays on GitHub, so your team can keep using the website next to it.
 ## What it does
 
 - **Board, table and roadmap.** Group a board by status, sprint, assignee, label and more, and drag cards between columns.
-  The roadmap shows sprints side by side with their dates and progress, and what isn't planned yet.
+  The roadmap shows sprints side by side, one bar per feature with its progress, and what isn't planned yet.
 - **Your saved views.** The views you made on GitHub are in the sidebar with their own filter, grouping, sorting and columns.
 - **Filters above the board.** Pick values from menus, or type GitHub's own filter language, such as `is:open label:bug -status:Done`.
 - **Full editing.** Title, description, status, dates, numbers, assignees, labels, type and comments. Create tasks, close them and archive them.

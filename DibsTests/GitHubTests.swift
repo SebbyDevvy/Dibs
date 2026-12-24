@@ -66,6 +66,27 @@ struct GitHubTests {
         #expect(throws: GitHubError.rateLimited(until: Date(timeIntervalSince1970: 60))) {
             try decode(#"{"errors":[{"type":"RATE_LIMITED","message":"slow"}]}"#, headers: ["x-ratelimit-reset": "60"])
         }
+        #expect(throws: GitHubError.rateLimited(until: nil)) {
+            try decode(#"{"errors":[{"type":"RATE_LIMIT","code":"graphql_rate_limit","message":"slow"}]}"#)
+        }
+    }
+
+    /// GitHub charges for what could come back, so a list inside each of a card's 50 values is far too expensive.
+    @Test func cardValuesHoldNoLists() throws {
+        let values = try #require(Queries.items.range(of: "fieldValues(first: 50)"))
+        let content = try #require(Queries.items.range(of: "content {"))
+        #expect(!Queries.items[values.upperBound..<content.lowerBound].contains("(first:"))
+    }
+
+    @Test func linkedPullRequestsAreRead() throws {
+        let json = #"""
+        {"id":"i","type":"DRAFT_ISSUE","fieldValues":{"nodes":[]},
+         "linkedPullRequests":{"pullRequests":{"nodes":[{"number":7,"url":"https://example.com/7","state":"OPEN","isDraft":false}]}}}
+        """#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let item = try decoder.decode(ItemNode.self, from: Data(json.utf8))
+        #expect(item.linkedPullRequests?.pullRequests?.nodes.map(\.number) == [7])
     }
 
     @Test func createdThingsReturnTheirID() throws {

@@ -8,8 +8,6 @@ struct ProjectScreen: View {
     @State private var isNamingView = false
     @State private var viewName = ""
 
-    private static let refreshInterval = Duration.seconds(90)
-
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -35,7 +33,7 @@ struct ProjectScreen: View {
                         .inspectorColumnWidth(min: 340, ideal: 430, max: 640)
                 }
             }
-            .sheet(isPresented: $model.isCreating) { NewCardView(store: store) }
+            .sheet(isPresented: $model.isCreating, onDismiss: store.openNewCard) { NewCardView(store: store) }
             .alert("Save as a new view", isPresented: $isNamingView) {
                 TextField("Name", text: $viewName)
                 Button("Save") { Task { await store.saveView(named: viewName) } }.disabled(viewName.isEmpty)
@@ -53,7 +51,7 @@ struct ProjectScreen: View {
                 guard scenePhase == .active else { return }
                 while !Task.isCancelled {
                     await store.refresh()
-                    try? await Task.sleep(for: Self.refreshInterval)
+                    try? await Task.sleep(for: store.refreshDelay)
                 }
             }
     }

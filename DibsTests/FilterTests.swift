@@ -125,8 +125,24 @@ struct RoadmapTests {
     }
 
     @Test func unplannedCardsAreListed() {
-        #expect(plan.unscheduled.compactMap(\.number) == [103, 123, 124])
+        // 103 is the feature 123 and 124 belong to, so planning those plans it.
+        #expect(plan.unscheduled.compactMap(\.number) == [123, 124])
         #expect(plan.rows.flatMap(\.bars).count + 3 == demo.cards.count)
+    }
+
+    @Test func totalsCountHiddenAndFinishedCards() throws {
+        let field = demo.project.field(named: "Parent issue")
+        let open = RoadmapPlan(demo.cards.filter(\.isOpen), all: demo.cards, project: demo.project, groupedBy: field, today: testDay)
+        for row in open.rows {
+            let cards = demo.cards.filter { ($0.parent?.id ?? CardGroup.none) == row.id && $0.kind != .pullRequest }
+            let summary = try #require(row.summary)
+            #expect((summary.cards, summary.cardsDone) == (cards.count, cards.count { !$0.isOpen }))
+            #expect(row.bars.allSatisfy { summary.start <= $0.start && $0.end <= summary.end })
+            #expect(open.start <= summary.start)
+        }
+        // A status already says how far its cards are.
+        #expect(!RoadmapPlan.summarizes(demo.project.statusField, in: demo.project))
+        #expect(!RoadmapPlan.summarizes(demo.project.iterationField, in: demo.project))
     }
 
     @Test func movingACardPicksTheSprintThere() throws {

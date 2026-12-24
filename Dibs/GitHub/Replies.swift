@@ -178,6 +178,7 @@ nonisolated struct ItemNode: Decodable {
     struct Reference: Decodable { var id: String? }
     struct IssueValue: Decodable { var number: Double?; var date: String?; var text: String?; var optionId: String? }
     struct PullRequest: Decodable { var number: Int; var url: URL; var state: String; var isDraft: Bool }
+    struct LinkedPullRequests: Decodable { var pullRequests: Nodes<PullRequest>? }
     struct Value: Decodable {
         var field: Reference?
         var optionId: String?
@@ -185,7 +186,6 @@ nonisolated struct ItemNode: Decodable {
         var number: Double?
         var date: String?
         var text: String?
-        var pullRequests: Nodes<PullRequest>?
         var issueFieldValue: IssueValue?
 
         var value: FieldValue? {
@@ -227,6 +227,7 @@ nonisolated struct ItemNode: Decodable {
 
     var id: String
     var fieldValues: Nodes<Value>
+    var linkedPullRequests: LinkedPullRequests?
     var content: Content?
 
     func card(in project: Project) -> Card {
@@ -257,7 +258,7 @@ nonisolated struct ItemNode: Decodable {
             parent: content?.parent,
             subIssues: content?.subIssuesSummary?.total ?? 0,
             subIssuesDone: content?.subIssuesSummary?.completed ?? 0,
-            pullRequests: fieldValues.nodes.flatMap { $0.pullRequests?.nodes ?? [] }.map {
+            pullRequests: (linkedPullRequests?.pullRequests?.nodes ?? []).map {
                 Card.PullRequest(number: $0.number, url: $0.url, state: Self.pullRequestState($0.state), isDraft: $0.isDraft)
             },
             commentCount: content?.comments?.totalCount ?? 0,

@@ -54,7 +54,7 @@ nonisolated struct GraphQLClient: Sendable {
         if response.statusCode == 401 { throw GitHubError.signedOut }
         let problems = (try? JSONDecoder().decode(Problems.self, from: data))?.errors ?? []
         let isLimited = response.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0" || response.statusCode == 429
-            || problems.contains { $0.type == "RATE_LIMITED" }
+            || problems.contains { ["RATE_LIMIT", "RATE_LIMITED"].contains($0.type) }
         if isLimited, response.statusCode != 200 || !problems.isEmpty {
             let reset = response.value(forHTTPHeaderField: "x-ratelimit-reset").flatMap(TimeInterval.init)
             throw GitHubError.rateLimited(until: reset.map(Date.init(timeIntervalSince1970:)))

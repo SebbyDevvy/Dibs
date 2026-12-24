@@ -42,6 +42,17 @@ import Testing
         #expect(try number(115, in: store).title == "Second")
     }
 
+    @Test func refreshingWaitsWhenTheLimitIsUsedUp() async throws {
+        let store = await store()
+        #expect(store.refreshDelay == BoardStore.usualDelay)
+        await service.failNextLoad(GitHubError.rateLimited(until: Date.now.addingTimeInterval(1800)))
+        await store.refresh(everything: true)
+        #expect(store.refreshDelay > .seconds(1700) && store.refreshDelay <= .seconds(1800))
+        #expect(!store.cards.isEmpty)
+        await store.refresh(everything: true)
+        #expect(store.refreshDelay == BoardStore.usualDelay)
+    }
+
     @Test func aRefreshKeepsUnsavedEdits() async throws {
         let store = await store()
         store.apply(.title("Mine"), to: "card115")
@@ -92,6 +103,8 @@ import Testing
     @Test func newCardsAppearAndOpen() async throws {
         let store = await store()
         try await store.create(NewCard(title: "Fresh", values: ["status": .option("s2")]))
+        #expect(store.openCardID == nil, "It opens once the form has closed")
+        store.openNewCard()
         let card = try #require(store.card(store.openCardID))
         #expect((card.title, card.kind) == ("Fresh", .draft))
         await store.archive(card.id)

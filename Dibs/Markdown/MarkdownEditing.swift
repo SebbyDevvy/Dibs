@@ -43,6 +43,14 @@ nonisolated enum MarkdownEditing {
         var selection: Range<Int>
     }
 
+    /// The one stretch of text that differs, counted the way the system's text views do.
+    static func change(from old: String, to new: String) -> (range: NSRange, new: String) {
+        let start = old.commonPrefix(with: new, options: .literal)
+        let (oldRest, newRest) = (old.dropFirst(start.count), new.dropFirst(start.count))
+        let tail = zip(oldRest.reversed(), newRest.reversed()).prefix { $0 == $1 }.count
+        return (NSRange(location: start.utf16.count, length: oldRest.dropLast(tail).utf16.count), String(newRest.dropLast(tail)))
+    }
+
     static func apply(_ action: Action, to state: State) -> State {
         switch action {
         case .bold: wrap(state, "**")
@@ -146,5 +154,18 @@ nonisolated enum MarkdownEditing {
         let new = "\(match.indent)\(mark)\(match.box == nil ? "" : " [ ]") "
         let after = state.text.index(after: end)
         return State(text: "\(state.text[..<after])\(new)\(state.text[after...])", selection: (caret + new.count)..<(caret + new.count))
+    }
+}
+
+nonisolated extension MarkdownEditing.State {
+    init?(text: String, nsSelection: NSRange) {
+        guard let range = Range(nsSelection, in: text) else { return nil }
+        let start = text.distance(from: text.startIndex, to: range.lowerBound)
+        self.init(text: text, selection: start..<(start + text.distance(from: range.lowerBound, to: range.upperBound)))
+    }
+
+    var nsSelection: NSRange {
+        let start = text.index(text.startIndex, offsetBy: selection.lowerBound)
+        return NSRange(start..<text.index(start, offsetBy: selection.count), in: text)
     }
 }

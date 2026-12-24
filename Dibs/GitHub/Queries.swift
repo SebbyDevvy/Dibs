@@ -78,11 +78,16 @@ nonisolated enum Queries {
 
     static let singleItem = "query($id: ID!) { node(id: $id) { ...Item } }\n\(item)"
 
+    // GitHub charges for what a query could return. A list inside `fieldValues` counts 50 times per card, so
+    // linked pull requests are asked for by name instead. That makes a page of cards many times cheaper.
     private static let item = """
     fragment FieldID on ProjectV2FieldConfiguration { ... on ProjectV2FieldCommon { id } }
     fragment Person on User { id login name avatarUrl }
     fragment Item on ProjectV2Item {
       id type
+      linkedPullRequests: fieldValueByName(name: "Linked pull requests") {
+        ... on ProjectV2ItemFieldPullRequestValue { pullRequests(first: 5) { nodes { number url state isDraft } } }
+      }
       fieldValues(first: 50) {
         nodes {
           ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ...FieldID } }
@@ -90,7 +95,6 @@ nonisolated enum Queries {
           ... on ProjectV2ItemFieldNumberValue { number field { ...FieldID } }
           ... on ProjectV2ItemFieldDateValue { date field { ...FieldID } }
           ... on ProjectV2ItemFieldTextValue { text field { ...FieldID } }
-          ... on ProjectV2ItemFieldPullRequestValue { pullRequests(first: 5) { nodes { number url state isDraft } } }
           ... on ProjectV2ItemIssueFieldValue {
             field { ...FieldID }
             issueFieldValue {

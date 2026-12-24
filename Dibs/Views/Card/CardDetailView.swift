@@ -43,7 +43,7 @@ struct CardDetailView: View {
         .sheet(isPresented: $isEditingBody) {
             if let detail { DescriptionEditor(store: store, card: card, original: detail.body) }
         }
-        .sheet(isPresented: $isAddingSubIssue) { NewCardView(store: store, parent: card) }
+        .sheet(isPresented: $isAddingSubIssue, onDismiss: store.openNewCard) { NewCardView(store: store, parent: card) }
         .confirmationDialog("Archive this card?", isPresented: $isConfirmingArchive) {
             Button("Archive") { Task { await store.archive(card.id) } }
         } message: {
@@ -123,8 +123,12 @@ struct CardDetailView: View {
                 .onChange(of: title) { _, new in
                     // A title is one line, so Return means finished.
                     guard new.contains("\n") else { return }
-                    title = new.replacing("\n", with: "")
-                    isTitleFocused = false
+                    // Not in this update: the field would keep showing the empty line.
+                    Task {
+                        title = new.replacing("\n", with: "")
+                        isTitleFocused = false
+                        saveTitle()
+                    }
                 }
                 .onChange(of: isTitleFocused) { if !isTitleFocused { saveTitle() } }
         } else {

@@ -32,6 +32,9 @@ final class BoardStore {
     private(set) var snapshot: Snapshot?
     private(set) var isRefreshing = false
     private(set) var loadError: String?
+    /// How long to wait before looking for changes again. Longer once GitHub's hourly limit is used up.
+    private(set) var refreshDelay = BoardStore.usualDelay
+    static let usualDelay = Duration.seconds(120)
     private(set) var needsSignIn = false
     var notice: Notice?
 
@@ -40,6 +43,7 @@ final class BoardStore {
     var facets = Facets()
     var search = ""
     var openCardID: String?
+    private var newCardID: String?
 
     private(set) var details: [String: CardDetail] = [:]
     private var repositoryInfo: [String: RepositoryInfo] = [:]
@@ -149,12 +153,19 @@ final class BoardStore {
             show(fresh)
             loadError = nil
             needsSignIn = false
+            refreshDelay = Self.usualDelay
             saveCache()
         } catch is CancellationError {
         } catch let error as URLError where error.code == .cancelled {
         } catch {
             loadError = error.localizedDescription
             needsSignIn = error as? GitHubError == .signedOut
+            refreshDelay = Self.usualDelay
+            if case .rateLimited(let reset) = error as? GitHubError {
+                // Without a time, five minutes. Never more than the hour the limit lasts.
+                let wait = reset?.timeIntervalSince(now()) ?? 300
+                refreshDelay = max(Self.usualDelay, .seconds(min(wait, 3600)))
+            }
         }
     }
 
@@ -327,7 +338,14 @@ final class BoardStore {
         let card = try await service.create(new, in: project)
         if self.card(card.id) == nil { snapshot?.cards.append(card) }
         saveCache()
-        openCardID = card.id
+        newCardID = card.id
+    }
+
+    /// Opens the card that was just made. Called once its form is gone, because iPhone can't show the card while a sheet is closing.
+    func openNewCard() {
+        guard let id = newCardID else { return }
+        newCardID = nil
+        openCardID = id
     }
 
     func archive(_ cardID: String) async {

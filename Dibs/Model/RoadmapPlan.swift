@@ -16,7 +16,20 @@ nonisolated struct RoadmapPlan: Equatable, Sendable {
         var group: CardGroup
         var bars: [Bar]
         var lanes: Int
+        /// The whole group at a glance, finished work included. Missing when a total says nothing, as with statuses.
+        var summary: Summary?
+        /// Open cards of the group without a sprint or dates.
+        var unplanned = 0
         var id: String { group.id }
+    }
+
+    struct Summary: Equatable, Sendable {
+        var start: CalendarDay
+        /// The first day after the last planned card.
+        var end: CalendarDay
+        var cards: Int
+        var cardsDone: Int
+        var progress: Double { cards > 0 ? Double(cardsDone) / Double(cards) : 0 }
     }
 
     var start: CalendarDay
@@ -36,10 +49,29 @@ nonisolated struct RoadmapPlan: Equatable, Sendable {
         return (min(start, end), max(start, end).adding(days: 1))
     }
 
-    /// - Parameter labelDays: How many days' width a title needs, so a short bar's title doesn't run into the next bar.
-    init(_ cards: [Card], project: Project, groupedBy field: Field?, today: CalendarDay, labelDays: Int = 0) {
+    /// Whether progress means something for groups of this field. A status or a sprint already says how far work is.
+    static func summarizes(_ field: Field?, in project: Project) -> Bool {
+        guard let field, field.id != project.statusField?.id else { return false }
+        if case .iteration = field.kind { return false }
+        return true
+    }
+
+    /// - Parameters:
+    ///   - all: Every card of the project, so progress counts work a filter hides. Defaults to `cards`.
+    ///   - labelDays: How many days' width a title needs, so a short bar's title doesn't run into the next bar.
+    init(_ cards: [Card], all: [Card]? = nil, project: Project, groupedBy field: Field?, today: CalendarDay, labelDays: Int = 0) {
         var spans: [String: (start: CalendarDay, end: CalendarDay)] = [:]
         for card in cards { spans[card.id] = Self.span(of: card, in: project) }
+
+        let summaries = Self.summarizes(field, in: project)
+        let whole = summaries ? Dictionary(uniqueKeysWithValues: Grouping.groups(all ?? cards, by: field, today: today, keepsEmpty: false).map { ($0.id, $0.cards) }) : [:]
+        // A feature that heads a row, or waits with its own tasks, isn't one more task to plan.
+        let heads: Set<String> = if case .parent = field?.kind { Set(cards.compactMap(\.parent?.id)) } else { [] }
+        let waiting = cards.filter { card in
+            spans[card.id] == nil && card.isOpen && card.kind != .pullRequest && card.contentID.map(heads.contains) != true
+        }
+        let waitingGroups = Grouping.groups(waiting, by: field, today: today, keepsEmpty: false)
+        let waitingCounts = Dictionary(uniqueKeysWithValues: waitingGroups.map { ($0.id, $0.cards.count) })
 
         rows = Grouping.groups(cards.filter { spans[$0.id] != nil }, by: field, today: today, keepsEmpty: false).map { group in
             var laneEnds: [CalendarDay] = []
@@ -55,13 +87,23 @@ nonisolated struct RoadmapPlan: Equatable, Sendable {
                 if lane == laneEnds.count { laneEnds.append(end) } else { laneEnds[lane] = end }
                 return Bar(card: card, start: span.start, end: span.end, lane: lane)
             }
-            return Row(group: group, bars: bars, lanes: laneEnds.count)
+            var row = Row(group: group, bars: bars, lanes: laneEnds.count, unplanned: waitingCounts[group.id] ?? 0)
+            if let cards = whole[group.id]?.filter({ $0.kind != .pullRequest }), !cards.isEmpty {
+                let planned = cards.compactMap { spans[$0.id] ?? Self.span(of: $0, in: project) } + bars.map { ($0.start, $0.end) }
+                row.summary = Summary(
+                    start: planned.map(\.start).min() ?? today, end: planned.map(\.end).max() ?? today,
+                    cards: cards.count, cardsDone: cards.count { !$0.isOpen }
+                )
+            }
+            return row
         }
-        unscheduled = cards.filter { spans[$0.id] == nil && $0.isOpen && $0.kind != .pullRequest }
+        // Neighbours in the list belong together, so whole features are easy to plan.
+        var seen: Set<String> = []
+        unscheduled = waitingGroups.flatMap(\.cards).filter { seen.insert($0.id).inserted }
 
         // Always show the present and every sprint still to come, so there's somewhere to plan into.
         let coming = project.iterationField?.iterations.filter { $0.end > today } ?? []
-        let starts = spans.values.map(\.start) + coming.map(\.start) + [today.adding(days: -7)]
+        let starts = spans.values.map(\.start) + rows.compactMap(\.summary?.start) + coming.map(\.start) + [today.adding(days: -7)]
         let ends = spans.values.map(\.end) + coming.map(\.end) + [today.adding(days: 42)]
         // One card with a mistyped year shouldn't stretch the page for miles.
         start = max(starts.min() ?? today, today.adding(days: -365)).adding(days: -2)

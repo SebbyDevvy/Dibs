@@ -35,7 +35,7 @@ private struct DemoProject: View {
 }
 
 #Preview("Board") { DemoProject(view: "builtin.board") }
-#Preview("Roadmap") { DemoProject(view: "builtin.roadmap") }
+#Preview("Roadmap", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.roadmap") }
 #Preview("Table") { DemoProject(view: "v2") }
 #Preview("Card open") { DemoProject(view: "builtin.board", card: 118) }
 #Preview("Card") { DemoScreen(card: 118) { store, card in if let card { CardDetailView(store: store, card: card) } } }

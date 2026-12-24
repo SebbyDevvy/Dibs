@@ -12,6 +12,8 @@ struct CommentList: View {
     @State private var error: String?
     @Environment(\.openURL) private var openURL
 
+    private var canSend: Bool { !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionTitle("Comments") {}
@@ -19,17 +21,29 @@ struct CommentList: View {
                 Button("See \(detail.hiddenCommentCount) older comments on GitHub") { openURL.external(url) }.buttonStyle(.glass)
             }
             ForEach(detail.comments) { comment in row(comment) }
-            VStack(alignment: .trailing, spacing: 8) {
+            // The button sits inside the field, so the keyboard never covers it.
+            HStack(alignment: .bottom, spacing: 8) {
                 TextField("Add a comment", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
-                    .lineLimit(2...10)
-                    .padding(12)
-                    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
-                if let error { Text(error).font(.callout).foregroundStyle(.red) }
-                if !draft.isEmpty {
-                    Button(isSending ? "Sending…" : "Comment", action: send).buttonStyle(.glassProminent).disabled(isSending)
+                    .lineLimit(1...10)
+                    .padding(.vertical, 6)
+                // Not glass: inside the field it stays gray after the button turns on.
+                Button(action: send) {
+                    Image(systemName: "arrow.up").fontWeight(.semibold)
+                        .foregroundStyle(canSend ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                        .frame(width: 30, height: 30)
+                        .background(canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
+                        .contentShape(.circle)
                 }
+                .buttonStyle(.plain)
+                .disabled(!canSend)
+                .accessibilityLabel("Send comment")
+                .help("Send comment")
             }
+            .padding(.leading, 12)
+            .padding([.vertical, .trailing], 6)
+            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 20))
+            if let error { Text(error).font(.callout).foregroundStyle(.red) }
         }
         .sheet(item: $editing) { CommentEditor(store: store, card: card, comment: $0) }
         .confirmationDialog("Delete this comment?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, presenting: deleting) { comment in
@@ -99,6 +113,9 @@ private struct CommentEditor: View {
             }
             .padding(18)
             .navigationTitle("Edit Comment")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(isSaving || text.isEmpty) }

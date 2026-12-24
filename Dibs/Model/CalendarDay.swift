@@ -56,12 +56,16 @@ nonisolated struct CalendarDay: Codable, Comparable, Hashable, Sendable {
         return utcDate.formatted(style)
     }
 
-    /// "Jan 11 – 24", with the year when either day isn't in this year.
+    /// "Dec 28 – Jan 10", with the year only when it's far enough away to be unclear.
     static func formatted(from start: CalendarDay, to end: CalendarDay, now: Date = .now) -> String {
-        let year = CalendarDay(now).year
-        var style = Date.IntervalFormatStyle(timeZone: .gmt).month(.abbreviated).day()
-        if start.year != year || end.year != year { style = style.year() }
-        return start.utcDate < end.utcDate ? style.format(start.utcDate..<end.utcDate) : start.formatted(now: now)
+        guard start < end else { return start.formatted(now: now) }
+        let short = Date.FormatStyle(timeZone: .gmt).month(.abbreviated).day()
+        if abs(start.days(since: CalendarDay(now))) > 270 {
+            return Date.IntervalFormatStyle(timeZone: .gmt).month(.abbreviated).day().year().format(start.utcDate..<end.utcDate)
+        }
+        // Across New Year the system would add both years, which rarely fit.
+        if start.year != end.year { return "\(start.utcDate.formatted(short)) – \(end.utcDate.formatted(short))" }
+        return Date.IntervalFormatStyle(timeZone: .gmt).month(.abbreviated).day().format(start.utcDate..<end.utcDate)
     }
 
     static func < (a: CalendarDay, b: CalendarDay) -> Bool {

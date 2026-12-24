@@ -64,7 +64,11 @@ struct NewCardView: View {
                         Divider()
                     }
                     ForEach(repositories, id: \.self) { name in Button(name) { repositoryName = name } }
-                } label: { Text(repositoryName ?? "Draft") }
+                } label: {
+                    // The menu lists full names. Here a long one would push the form off an iPhone's screen.
+                    Text(repositoryName?.split(separator: "/").last.map(String.init) ?? "Draft")
+                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 190)
+                }
                     .menuStyle(.button).buttonStyle(.glass).fixedSize()
             }
             if let types = new.repository?.types, !types.isEmpty {
