@@ -20,11 +20,25 @@ extension Color {
 
     #if os(macOS)
     static let page = Color(nsColor: .windowBackgroundColor)
-    static let surface = Color(nsColor: .controlBackgroundColor)
+    /// In dark mode a Mac's own color for this is darker than a window, which would sink cards into their columns.
+    static let surface = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.19, alpha: 1) : .controlBackgroundColor
+    })
     #else
     static let page = Color(uiColor: .systemGroupedBackground)
     static let surface = Color(uiColor: .secondarySystemGroupedBackground)
     #endif
+}
+
+extension Font {
+    /// Tags, counts and other small print. A Mac's caption is too small to read with ease.
+    static var small: Font {
+        #if os(macOS)
+        .subheadline
+        #else
+        .caption
+        #endif
+    }
 }
 
 extension Card {
@@ -90,29 +104,96 @@ struct LabelTag: View {
             Circle().fill(Color(gitHub: label.color)).frame(width: 7, height: 7)
             Text(label.name).lineLimit(1)
         }
-        .font(.caption)
+        .font(.small)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
         .background(Color(gitHub: label.color).opacity(0.14), in: .capsule)
     }
 }
 
-/// A colored dot with a name, for statuses, priorities and types.
+/// A colored dot with a name, for statuses and types. A priority gets a flag, so what's urgent stands out from the dots around it.
 struct OptionTag: View {
     var name: String
     var color: String?
+    var isFlag = false
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(Color(gitHub: color)).frame(width: 8, height: 8)
+        HStack(spacing: isFlag ? 4 : 5) {
+            if isFlag {
+                Image(systemName: "flag.fill").imageScale(.small).foregroundStyle(Color(gitHub: color)).accessibilityHidden(true)
+            } else {
+                Circle().fill(Color(gitHub: color)).frame(width: 8, height: 8)
+            }
             Text(name).lineLimit(1)
         }
+    }
+}
+
+// MARK: Quiet values
+
+/// A value that can be changed reads as plain words, and its fill shows only under the pointer or while it's in use.
+/// A list of them then looks like what it says, not like a column of buttons. Glass is kept for what floats above the content.
+struct QuietFill: ViewModifier {
+    static let inset: CGFloat = 8
+    #if os(macOS)
+    static let height: CGFloat = 28
+    #else
+    /// Tall enough to tap.
+    static let height: CGFloat = 44
+    #endif
+
+    var isActive = false
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .background(.quaternary.opacity(isActive ? 0.9 : isHovered && isEnabled ? 0.6 : 0), in: .rect(cornerRadius: 8))
+            .onHover { isHovered = $0 }
+            // The words line up with the plain values around them. Only the fill reaches past.
+            .padding(.leading, -Self.inset)
+    }
+}
+
+extension View {
+    /// Goes on what a quiet control shows, so all of it can be clicked.
+    func quietLabel() -> some View {
+        padding(.horizontal, QuietFill.inset).frame(minHeight: QuietFill.height).contentShape(.rect)
+    }
+
+    /// Goes on the control itself.
+    func quietFill(isActive: Bool = false) -> some View { modifier(QuietFill(isActive: isActive)) }
+}
+
+/// Says there's more to choose from, without drawing a button around it.
+struct QuietArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+    }
+}
+
+/// A menu that looks like its value.
+struct QuietMenu<Items: View, Value: View>: View {
+    @ViewBuilder var items: Items
+    @ViewBuilder var value: Value
+
+    var body: some View {
+        Menu { items } label: {
+            HStack(spacing: 5) { value; QuietArrow() }.quietLabel()
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .quietFill()
     }
 }
 
 /// Places items in rows, starting a new row when one is full.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
+    /// The room between rows, when it differs from the room between items.
+    var lineSpacing: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(subviews, width: proposal.width ?? .infinity).size
@@ -136,9 +217,11 @@ struct FlowLayout: Layout {
         for view in subviews {
             var size = view.sizeThatFits(.unspecified)
             size.width = min(size.width, width)
-            if x > 0, x + size.width > width {
+            // The width given for placing can be a hair under the one that was measured, once it's rounded to whole pixels.
+            // Without the allowance the last item then wraps onto a row nobody made room for.
+            if x > 0, x + size.width > width + 1 {
                 centerRow()
-                (x, y) = (0, y + rowHeight + spacing)
+                (x, y) = (0, y + rowHeight + (lineSpacing ?? spacing))
                 rowHeight = 0
             }
             places.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
