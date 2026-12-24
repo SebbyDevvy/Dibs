@@ -1,44 +1,24 @@
 import SwiftUI
 
-/// A card on the board.
+/// A card on the board. The title leads. Under it come the values its view shows, then what identifies the card.
 struct CardView: View {
     var card: Card
-    var project: Project
-    /// The field the columns show, which would only repeat the column's name.
-    var hiddenFieldID: String?
+    var face: CardFace
     var isOpen = false
     /// The arrow keys are on it.
     var hasCursor = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                Image(systemName: card.icon).foregroundStyle(card.iconColor).accessibilityLabel(card.stateName)
-                Text(card.reference.isEmpty ? "Draft" : card.reference).lineLimit(1)
-                Spacer(minLength: 4)
-                ForEach(card.assignees.prefix(3)) { Avatar(person: $0) }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Text(card.title).font(.body.weight(.medium)).lineLimit(4).frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(card.title).font(.callout.weight(.medium)).lineLimit(4).frame(maxWidth: .infinity, alignment: .leading)
-
-            if let parent = card.parent {
+            if face.showsParent, let parent = card.parent {
                 Label(parent.title, systemImage: "arrow.turn.left.up")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.small).foregroundStyle(.secondary).lineLimit(1)
                     .accessibilityLabel("Part of \(parent.title)")
             }
-            if !tags.isEmpty || !card.labels.isEmpty {
-                FlowLayout(spacing: 5) {
-                    ForEach(tags, id: \.name) { tag in
-                        OptionTag(name: tag.name, color: tag.color)
-                            .font(.caption).padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary.opacity(0.6), in: .capsule)
-                    }
-                    ForEach(card.labels.prefix(4)) { LabelTag(label: $0) }
-                    if card.labels.count > 4 { Text("+\(card.labels.count - 4)").font(.caption).foregroundStyle(.secondary) }
-                }
-            }
-            if hasFooter { footer }
+            if hasValues { FlowLayout(spacing: 10, lineSpacing: 5) { values }.font(.small) }
+            footer
         }
         .padding(12)
         .background(.tint.opacity(hasCursor ? 0.12 : 0), in: .rect(cornerRadius: 14))
@@ -52,46 +32,80 @@ struct CardView: View {
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// The type and any choices made in the project's own fields.
-    private var tags: [(name: String, color: String?)] {
-        let type = card.type.map { [($0.name, $0.color)] } ?? []
-        let status = project.statusField?.id
-        let options = project.fields.filter { $0.id != hiddenFieldID && $0.id != status }.compactMap { card.option(in: $0) }
-        return type + options.map { ($0.name, $0.color) }
+    // MARK: Values
+
+    private var priority: FieldOption? { card.option(in: face.priority) }
+    private var type: IssueType? { face.showsType ? card.type : nil }
+    private var iteration: Iteration? { card.iteration(in: face.iteration) }
+    private var labels: [CardLabel] { face.showsLabels ? card.labels : [] }
+    private var options: [FieldOption] { face.options.compactMap { card.option(in: $0) } }
+
+    private var hasValues: Bool { priority != nil || type != nil || iteration != nil || !labels.isEmpty || !options.isEmpty }
+
+    /// Plain words, so the labels are the only capsules and the flag is the only shape that isn't a dot.
+    @ViewBuilder private var values: some View {
+        ForEach(options) { OptionTag(name: $0.name, color: $0.color) }
+        if let priority {
+            OptionTag(name: priority.name, color: priority.color, isFlag: true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(face.priority?.name ?? "Priority") \(priority.name)")
+        }
+        if let type { OptionTag(name: type.name, color: type.color) }
+        if let iteration {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.triangle.2.circlepath").imageScale(.small).foregroundStyle(.secondary)
+                Text(iteration.title).lineLimit(1)
+            }
+        }
+        ForEach(labels.prefix(4)) { LabelTag(label: $0) }
+        if labels.count > 4 { Text("+\(labels.count - 4)").foregroundStyle(.secondary) }
     }
 
-    private var iteration: Iteration? {
-        let field = project.iterationField
-        return field?.id == hiddenFieldID ? nil : card.iteration(in: field)
+    // MARK: Footer
+
+    /// An open issue is what a card is expected to be, so only the others say what they are.
+    private var showsState: Bool { card.kind != .issue || card.state != .open }
+
+    private var reference: String {
+        guard let number = card.number else { return card.stateName }
+        return face.showsRepository ? card.reference : "#\(number)"
     }
 
-    private var estimate: Double? { card.number(in: project.estimateField) }
-
-    private var hasFooter: Bool {
-        iteration != nil || estimate != nil || card.subIssues > 0 || card.commentCount > 0 || !card.pullRequests.isEmpty
-    }
+    private var estimate: Double? { card.number(in: face.estimate) }
 
     private var footer: some View {
-        HStack(spacing: 11) {
-            if let iteration { Label(iteration.title, systemImage: "arrow.triangle.2.circlepath").lineLimit(1) }
-            if card.subIssues > 0 {
+        HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                if showsState { Image(systemName: card.icon).foregroundStyle(card.iconColor).accessibilityLabel(card.stateName) }
+                Text(reference).lineLimit(1).truncationMode(.head)
+            }
+            if face.showsSubIssues, card.subIssues > 0 {
                 Label("\(card.subIssuesDone)/\(card.subIssues)", systemImage: "checklist")
                     .accessibilityLabel("\(card.subIssuesDone) of \(card.subIssues) sub-issues done")
+                    .fixedSize()
             }
-            if !card.pullRequests.isEmpty {
+            if face.showsPullRequests, !card.pullRequests.isEmpty {
                 Image(systemName: "arrow.triangle.pull").accessibilityLabel("Has a pull request")
             }
             if card.commentCount > 0 {
-                Label("\(card.commentCount)", systemImage: "bubble").accessibilityLabel("\(card.commentCount) comments")
+                Label("\(card.commentCount)", systemImage: "bubble").accessibilityLabel("\(card.commentCount) comments").fixedSize()
             }
             Spacer(minLength: 0)
             if let estimate {
                 Text(estimate.short).fontWeight(.semibold).foregroundStyle(.primary)
-                    .padding(.horizontal, 8).padding(.vertical, 1).background(.quaternary, in: .capsule)
-                    .accessibilityLabel("\(project.estimateField?.name ?? "Estimate") \(estimate.short)")
+                    .padding(.horizontal, 7).padding(.vertical, 1).background(.quaternary, in: .capsule)
+                    .accessibilityLabel("\(face.estimate?.name ?? "Estimate") \(estimate.short)")
+            }
+            if face.showsAssignees, !card.assignees.isEmpty {
+                // Each has a rim in the card's color, so the ones that overlap stay apart.
+                HStack(spacing: -5) {
+                    ForEach(card.assignees.prefix(3)) { Avatar(person: $0, size: 18).padding(1.5).background(Color.surface, in: .circle) }
+                }
             }
         }
-        .font(.caption)
+        // As tall as the people in it, so a card with nobody on it keeps the same rhythm.
+        .frame(minHeight: 21)
+        .font(.small)
         .monospacedDigit()
         .foregroundStyle(.secondary)
         .labelStyle(TightLabelStyle())
