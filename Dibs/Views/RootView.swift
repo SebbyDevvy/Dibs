@@ -48,7 +48,7 @@ struct ProjectPicker: View {
                     } description: {
                         Text(model.projectsError ?? "Your GitHub account doesn't have an open project yet, or this sign-in can't see it.")
                     } actions: {
-                        Button("Try Again") { Task { await model.loadProjects() } }.buttonStyle(.glass)
+                        Button("Try Again") { Task { await model.loadProjects() } }.buttonStyle(.bordered)
                         Link("Make a Project on GitHub", destination: URL(string: "https://github.com/new/project")!)
                     }
                 }

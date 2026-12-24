@@ -178,7 +178,7 @@ struct RoadmapLayout: View {
             }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.glass)
+        .buttonStyle(.borderless)
         .help(expandsAll ? "Show only the totals" : "Show every card")
     }
 

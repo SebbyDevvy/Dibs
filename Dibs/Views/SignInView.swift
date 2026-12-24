@@ -38,7 +38,7 @@ struct SignInView: View {
                     attempt?.cancel()
                     model.startDemo()
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
 
                 FeedbackLink().font(.callout)
             }
@@ -56,10 +56,10 @@ struct SignInView: View {
             Button(action: startDeviceFlow) {
                 Text(isWorking ? "Contacting GitHub…" : "Connect GitHub").frame(maxWidth: 260)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .controlSize(.extraLarge)
             .disabled(isWorking)
-            Button("Use an access token instead") { isUsingToken = true }.buttonStyle(.glass)
+            Button("Use an access token instead") { isUsingToken = true }.buttonStyle(.bordered)
         }
     }
 
@@ -71,13 +71,13 @@ struct SignInView: View {
                 Clipboard.copy(code.userCode)
                 openURL(code.verificationUri)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .controlSize(.large)
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("Waiting for GitHub").foregroundStyle(.secondary)
             }
-            Button("Cancel", action: cancel).buttonStyle(.glass)
+            Button("Cancel", action: cancel).buttonStyle(.bordered)
         }
     }
 
@@ -105,10 +105,10 @@ struct SignInView: View {
                 .onSubmit(useToken)
             HStack {
                 Button(action: useToken) { Text(isWorking ? "Checking…" : "Connect GitHub") }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .disabled(token.isEmpty || isWorking)
                 if !AppConfig.gitHubClientID.isEmpty {
-                    Button("Back") { isUsingToken = false }.buttonStyle(.glass)
+                    Button("Back") { isUsingToken = false }.buttonStyle(.bordered)
                 }
             }
             .controlSize(.large)

@@ -75,7 +75,7 @@ struct ProjectScreen: View {
                 } description: {
                     Text(store.isFiltering ? "Nothing matches the filters." : "This view is empty.")
                 } actions: {
-                    if store.isFiltering || store.isViewChanged { Button("Reset the View") { store.resetView() }.buttonStyle(.glass) }
+                    if store.isFiltering || store.isViewChanged { Button("Reset the View") { store.resetView() }.buttonStyle(.bordered) }
                 }
             } else {
                 switch store.view.layout {
@@ -91,9 +91,9 @@ struct ProjectScreen: View {
                 Text(error)
             } actions: {
                 if store.needsSignIn {
-                    Button("Sign In Again") { model.signOut() }.buttonStyle(.glassProminent)
+                    Button("Sign In Again") { model.signOut() }.buttonStyle(.borderedProminent)
                 } else {
-                    Button("Try Again") { Task { await store.refresh() } }.buttonStyle(.glassProminent)
+                    Button("Try Again") { Task { await store.refresh() } }.buttonStyle(.borderedProminent)
                 }
             }
         } else {

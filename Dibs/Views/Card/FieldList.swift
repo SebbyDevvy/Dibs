@@ -9,7 +9,7 @@ struct FieldList: View {
     @State private var info: RepositoryInfo?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
             ForEach(project.editableFields.filter { card.canEdit($0) || card.values[$0.id] != nil }) { field in
                 FieldRow(name: field.name) { value(field) }
             }
@@ -54,8 +54,7 @@ struct FieldList: View {
         if project.canEdit, card.canEdit(field) {
             switch field.kind {
             case .singleSelect, .iteration:
-                Menu { FieldChoices(store: store, card: card, field: field) } label: { FieldText(card: card, field: field) }
-                    .menuStyle(.button).buttonStyle(.glass).fixedSize()
+                QuietMenu { FieldChoices(store: store, card: card, field: field) } value: { FieldText(card: card, field: field) }
             case .number:
                 NumberField(value: card.number(in: field)) { store.apply(.field(field.id, $0.map(FieldValue.number)), to: card.id) }
             case .date:
@@ -73,17 +72,22 @@ struct FieldList: View {
         if case .text(let text) = card.values[field.id] { text } else { "" }
     }
 
-    private func typeMenu(_ types: [IssueType]) -> some View {
-        Menu {
-            ForEach(types) { type in Button(type.name) { store.apply(.type(type), to: card.id) } }
-            if card.type != nil {
-                Divider()
-                Button("Clear") { store.apply(.type(nil), to: card.id) }
-            }
-        } label: {
-            if let type = card.type { OptionTag(name: type.name, color: type.color) } else { Text("None").foregroundStyle(.secondary) }
+    @ViewBuilder private func typeMenu(_ types: [IssueType]) -> some View {
+        if canEdit {
+            QuietMenu {
+                ForEach(types) { type in Button(type.name) { store.apply(.type(type), to: card.id) } }
+                if card.type != nil {
+                    Divider()
+                    Button("Clear") { store.apply(.type(nil), to: card.id) }
+                }
+            } value: { typeName }
+        } else {
+            typeName
         }
-        .menuStyle(.button).buttonStyle(.glass).fixedSize().disabled(!canEdit)
+    }
+
+    @ViewBuilder private var typeName: some View {
+        if let type = card.type { OptionTag(name: type.name, color: type.color) } else { Text("None").foregroundStyle(.secondary) }
     }
 }
 
@@ -107,10 +111,12 @@ struct FieldRow<Value: View>: View {
         let isStacked = textSize.isAccessibilitySize
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
-            Text(name).foregroundStyle(.secondary).lineLimit(1).frame(width: isStacked ? nil : 104, alignment: .leading)
-            value.frame(maxWidth: .infinity, alignment: .leading)
+            // Every row is as tall as a value that can be changed, so the names stay level with what they name.
+            Text(name).foregroundStyle(.secondary).lineLimit(1)
+                .frame(width: isStacked ? nil : 104, alignment: .leading).frame(minHeight: isStacked ? nil : QuietFill.height)
+            value.frame(maxWidth: .infinity, minHeight: QuietFill.height, alignment: .leading)
         }
         .font(.callout)
         .accessibilityElement(children: .contain)
@@ -127,12 +133,14 @@ struct NumberField: View {
 
     var body: some View {
         TextField("None", value: $number, format: .number.precision(.fractionLength(0...2)))
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.plain)
             #if os(iOS)
             .keyboardType(.decimalPad)
             #endif
             .frame(width: 90)
             .focused($isFocused)
+            .quietLabel()
+            .quietFill(isActive: isFocused)
             .onAppear { number = value }
             .onChange(of: value) { if !isFocused { number = value } }
             .onChange(of: isFocused) { if !isFocused { save() } }
@@ -150,8 +158,10 @@ private struct WordsField: View {
 
     var body: some View {
         TextField("None", text: $draft)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.plain)
             .focused($isFocused)
+            .quietLabel()
+            .quietFill(isActive: isFocused)
             .onAppear { draft = text }
             .onChange(of: text) { if !isFocused { draft = text } }
             .onChange(of: isFocused) { if !isFocused { save() } }
@@ -168,9 +178,14 @@ struct DateButton: View {
 
     var body: some View {
         Button { isPicking = true } label: {
-            if let day { Text(day.formatted()) } else { Text("None").foregroundStyle(.secondary) }
+            HStack(spacing: 5) {
+                if let day { Text(day.formatted()) } else { Text("None").foregroundStyle(.secondary) }
+                Image(systemName: "calendar").imageScale(.small).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .quietLabel()
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.plain)
+        .quietFill(isActive: isPicking)
         .popover(isPresented: $isPicking) {
             VStack {
                 DatePicker(
@@ -183,7 +198,7 @@ struct DateButton: View {
                         change(nil)
                         isPicking = false
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                 }
             }
             .padding()
@@ -207,19 +222,25 @@ struct MultiPicker<Item: Identifiable & Hashable, Tag: View>: View {
     @State private var search = ""
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            FlowLayout {
-                ForEach(selected) { tag($0) }
-                if canEdit {
-                    Button { isPicking = true } label: {
-                        if selected.isEmpty { Text("Add") } else { Image(systemName: "pencil").accessibilityLabel("Change \(title.lowercased())") }
-                    }
-                    .buttonStyle(.glass)
-                    .popover(isPresented: $isPicking) { list }
-                } else if selected.isEmpty {
-                    Text("None").foregroundStyle(.secondary)
-                }
+        if canEdit {
+            // The whole value opens the list, so there's no separate button to aim for.
+            Button { isPicking = true } label: {
+                chosen { QuietArrow() }.padding(.vertical, 4).quietLabel()
             }
+            .buttonStyle(.plain)
+            .quietFill(isActive: isPicking)
+            .accessibilityHint("Changes the \(title.lowercased())")
+            .popover(isPresented: $isPicking) { list }
+        } else {
+            chosen {}
+        }
+    }
+
+    private func chosen(@ViewBuilder arrow: () -> some View) -> some View {
+        FlowLayout {
+            ForEach(selected) { tag($0) }
+            if selected.isEmpty { Text("None").foregroundStyle(.secondary) }
+            arrow()
         }
     }
 
