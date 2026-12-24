@@ -45,6 +45,7 @@ private struct BoardColumn: View {
     var field: Field?
 
     @State private var isTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var canDrop: Bool { project.canEdit && group.value != .fixed }
 
@@ -67,7 +68,7 @@ private struct BoardColumn: View {
             for id in ids { store.drop(id, in: group, by: field) }
             return true
         } isTargeted: { isTargeted = $0 && canDrop }
-        .animation(.easeOut(duration: 0.15), value: isTargeted)
+        .animation(Animation.easeOut(duration: 0.15).unless(reduceMotion), value: isTargeted)
     }
 
     private func cell(_ card: Card) -> some View {

@@ -20,10 +20,11 @@ struct MarkdownEditor: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                if !isPreviewing {
+                if isPreviewing {
+                    Spacer(minLength: 0)
+                } else {
                     ScrollView(.horizontal) { buttons }.scrollIndicators(.hidden)
                 }
-                Spacer(minLength: 0)
             }
 
             if isPreviewing {
@@ -57,7 +58,7 @@ struct MarkdownEditor: View {
         HStack(spacing: 2) {
             ForEach(MarkdownEditing.Action.allCases) { action in
                 Button { proxy.apply(action) } label: {
-                    Image(systemName: action.icon).frame(width: 30, height: 30).contentShape(.rect)
+                    Image(systemName: action.icon).tapArea()
                 }
                 .buttonStyle(.plain)
                 .help(action.title)

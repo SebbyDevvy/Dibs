@@ -12,6 +12,13 @@ struct CommentList: View {
     @State private var error: String?
     @Environment(\.openURL) private var openURL
 
+    #if os(macOS)
+    private let fieldInset: CGFloat = 6
+    #else
+    /// The send button's tap area already leaves this space around its circle.
+    private let fieldInset: CGFloat = 0
+    #endif
+
     private var canSend: Bool { !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -26,14 +33,14 @@ struct CommentList: View {
                 TextField("Add a comment", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...10)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 12 - fieldInset)
                 // Not glass: inside the field it stays gray after the button turns on.
                 Button(action: send) {
                     Image(systemName: "arrow.up").fontWeight(.semibold)
                         .foregroundStyle(canSend ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                         .frame(width: 30, height: 30)
                         .background(canSend ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
-                        .contentShape(.circle)
+                        .tapArea()
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSend)
@@ -41,7 +48,7 @@ struct CommentList: View {
                 .help("Send comment")
             }
             .padding(.leading, 12)
-            .padding([.vertical, .trailing], 6)
+            .padding([.vertical, .trailing], fieldInset)
             .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 20))
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
         }

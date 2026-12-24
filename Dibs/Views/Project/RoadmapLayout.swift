@@ -29,6 +29,7 @@ struct RoadmapLayout: View {
     @State private var target = DropTarget()
     /// A small window, or an open card beside the roadmap.
     @State private var isNarrow = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -171,7 +172,7 @@ struct RoadmapLayout: View {
 
     private var expandButton: some View {
         Button(expandsAll ? "Close All" : "Open All", systemImage: expandsAll ? "rectangle.compress.vertical" : "rectangle.expand.vertical") {
-            withAnimation(.snappy) {
+            withAnimation(Animation.snappy.unless(reduceMotion)) {
                 expandsAll.toggle()
                 exceptions = []
             }
@@ -246,7 +247,7 @@ struct RoadmapLayout: View {
     }
 
     private func toggle(_ row: RoadmapPlan.Row) {
-        withAnimation(.snappy) { exceptions.formSymmetricDifference([row.id]) }
+        withAnimation(Animation.snappy.unless(reduceMotion)) { exceptions.formSymmetricDifference([row.id]) }
     }
 
     private func rowView(_ row: RoadmapPlan.Row, _ plan: RoadmapPlan, _ width: CGFloat) -> some View {
@@ -363,7 +364,7 @@ struct RoadmapLayout: View {
     private func jump(_ summary: RoadmapPlan.Summary, _ plan: RoadmapPlan) -> some View {
         let (start, end) = (x(summary.start, plan), x(summary.end, plan))
         return ForEach([false, true], id: \.self) { isLater in
-            Button { withAnimation { show(isLater ? summary.start : summary.end.adding(days: -14), plan) } } label: {
+            Button { withAnimation(Animation.default.unless(reduceMotion)) { show(isLater ? summary.start : summary.end.adding(days: -14), plan) } } label: {
                 HStack(spacing: 4) {
                     if !isLater { Image(systemName: "arrow.left") }
                     Text((isLater ? summary.start : summary.end.adding(days: -1)).formatted())
@@ -443,7 +444,7 @@ struct RoadmapLayout: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 if !plan.unscheduled.isEmpty {
-                    Button { withAnimation(.snappy) { showsUnscheduled.toggle() } } label: {
+                    Button { withAnimation(Animation.snappy.unless(reduceMotion)) { showsUnscheduled.toggle() } } label: {
                         HStack(spacing: 6) {
                             Image(systemName: showsUnscheduled ? "chevron.down" : "chevron.up").font(.caption.bold())
                             Text("Not planned").fontWeight(.semibold)
@@ -451,6 +452,8 @@ struct RoadmapLayout: View {
                         }
                         .lineLimit(1)
                         .contentShape(.rect)
+                        // The button's own fade would make the title slide to its new place.
+                        .transaction { if reduceMotion { $0.animation = nil } }
                     }
                     .buttonStyle(.plain)
                     .help("Drag a card from here onto a sprint to plan it")
@@ -498,7 +501,7 @@ struct RoadmapLayout: View {
     private func controls(_ plan: RoadmapPlan) -> some View {
         HStack(spacing: 8) {
             if hasSummaries, column == 0 { expandButton }
-            Button("Today") { withAnimation { showToday(plan) } }.buttonStyle(.glass)
+            Button("Today") { withAnimation(Animation.default.unless(reduceMotion)) { showToday(plan) } }.buttonStyle(.glass)
             Menu {
                 Picker("Zoom", selection: $zoom) { ForEach(Zoom.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.inline)
             } label: {
