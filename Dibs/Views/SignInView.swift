@@ -19,6 +19,7 @@ struct SignInView: View {
             VStack(spacing: 28) {
                 VStack(spacing: 10) {
                     Image(systemName: "rectangle.split.3x1.fill")
+                        // a11y:ignore: the logo is decoration, so it keeps its size
                         .font(.system(size: 52))
                         .foregroundStyle(.tint)
                         .accessibilityHidden(true)

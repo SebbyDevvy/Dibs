@@ -7,6 +7,7 @@ struct BoardLayout: View {
     var focus: FocusState<ProjectFocus?>.Binding
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let field = store.columnField
@@ -23,7 +24,7 @@ struct BoardLayout: View {
                 .padding(.vertical, 12)
             }
             .onChange(of: store.cursor) {
-                if store.showsCursor, let cursor = store.cursor { withAnimation { scroll.scrollTo(cursor.groupID) } }
+                if store.showsCursor, let cursor = store.cursor { withAnimation(Animation.default.unless(reduceMotion)) { scroll.scrollTo(cursor.groupID) } }
             }
         }
         .cardKeys(store, groups, sideBySide: true, focus: focus)
@@ -52,6 +53,7 @@ private struct BoardColumn: View {
     var field: Field?
 
     @State private var isTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var canDrop: Bool { project.canEdit && group.value != .fixed }
 
@@ -81,7 +83,7 @@ private struct BoardColumn: View {
             return true
         } isTargeted: { isTargeted = $0 && canDrop }
         .cardDrop(isAllowed: canDrop)
-        .animation(.easeOut(duration: 0.15), value: isTargeted)
+        .animation(Animation.easeOut(duration: 0.15).unless(reduceMotion), value: isTargeted)
     }
 
     private func cell(_ card: Card) -> some View {
