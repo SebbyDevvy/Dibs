@@ -165,7 +165,7 @@ struct FieldCell: View {
 
     var body: some View {
         switch field.kind {
-        case .singleSelect: if let option = card.option(in: field) { OptionTag(name: option.name, color: option.color) }
+        case .singleSelect: if let option = card.option(in: field) { OptionTag(name: option.name, color: option.color, isFlag: field.isPriority) }
         case .type: if let type = card.type { OptionTag(name: type.name, color: type.color) }
         case .labels: HStack(spacing: 4) { ForEach(card.labels.prefix(2)) { LabelTag(label: $0) } }
         case .assignees: HStack(spacing: 4) { ForEach(card.assignees.prefix(4)) { Avatar(person: $0) } }

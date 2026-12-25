@@ -25,7 +25,7 @@ struct CommentList: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionTitle("Comments") {}
             if detail.hiddenCommentCount > 0, let url = card.url {
-                Button("See \(detail.hiddenCommentCount) older comments on GitHub") { openURL.external(url) }.buttonStyle(.glass)
+                Button("See \(detail.hiddenCommentCount) older comments on GitHub") { openURL.external(url) }.buttonStyle(.borderless)
             }
             ForEach(detail.comments) { comment in row(comment) }
             // The button sits inside the field, so the keyboard never covers it.

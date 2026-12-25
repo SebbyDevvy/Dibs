@@ -38,8 +38,8 @@ private struct DemoProject: View {
 #Preview("Board", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.board") }
 #Preview("Roadmap", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.roadmap") }
 #Preview("Table") { DemoProject(view: "v2") }
-#Preview("Card open") { DemoProject(view: "builtin.board", card: 118) }
+#Preview("Card open", traits: .fixedLayout(width: 1280, height: 800)) { DemoProject(view: "builtin.board", card: 118) }
 #Preview("Card") { DemoScreen(card: 118) { store, card in if let card { CardDetailView(store: store, card: card) } } }
 #Preview("Editor") { DemoScreen(card: 118) { store, card in if let card { DescriptionEditor(store: store, card: card, original: Demo.body(card)) } } }
-#Preview("New task") { DemoScreen { store, _ in NewCardView(store: store) } }
+#Preview("New task", traits: .fixedLayout(width: 700, height: 640)) { DemoScreen { store, _ in NewCardView(store: store) } }
 #endif

@@ -102,17 +102,14 @@ struct CardDetailView: View {
     @ViewBuilder private var stateMenu: some View {
         let label = Label(card.stateName, systemImage: card.icon).foregroundStyle(card.iconColor).font(.callout.weight(.semibold))
         if card.kind == .issue, canEdit {
-            Menu {
+            QuietMenu {
                 if card.isOpen {
                     Button("Close as Done", systemImage: "checkmark.circle") { store.apply(.state(.completed), to: card.id) }
                     Button("Close as Not Planned", systemImage: "slash.circle") { store.apply(.state(.notPlanned), to: card.id) }
                 } else {
                     Button("Reopen", systemImage: "arrow.uturn.backward.circle") { store.apply(.state(.open), to: card.id) }
                 }
-            } label: { label }
-                .menuStyle(.button)
-                .buttonStyle(.glass)
-                .fixedSize()
+            } value: { label }
         } else {
             label
         }
@@ -156,7 +153,7 @@ struct CardDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle("Description") {
                 if canEdit, detail != nil {
-                    Button("Edit", systemImage: "pencil") { isEditingBody = true }.buttonStyle(.glass)
+                    Button("Edit", systemImage: "pencil") { isEditingBody = true }.buttonStyle(.borderless)
                 }
             }
             if let detail {
@@ -167,7 +164,7 @@ struct CardDetailView: View {
                 }
             } else if let loadError {
                 Text(loadError).foregroundStyle(.secondary)
-                Button("Try Again") { Task { await load() } }.buttonStyle(.glass)
+                Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
@@ -192,7 +189,7 @@ struct CardDetailView: View {
     private func subIssues(_ detail: CardDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Sub-issues", detail: detail.subIssues.isEmpty ? nil : "\(detail.subIssues.count { !$0.isOpen }) of \(detail.subIssues.count)") {
-                if canEdit { Button("Add", systemImage: "plus") { isAddingSubIssue = true }.buttonStyle(.glass) }
+                if canEdit { Button("Add", systemImage: "plus") { isAddingSubIssue = true }.buttonStyle(.borderless) }
             }
             ForEach(detail.subIssues) { issue in
                 Button {

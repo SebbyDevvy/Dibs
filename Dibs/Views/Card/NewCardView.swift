@@ -72,20 +72,19 @@ struct NewCardView: View {
     }
 
     private var values: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
             FieldRow(name: "Repository") {
-                Menu {
+                QuietMenu {
                     if parent == nil {
                         Button("None, keep it as a draft") { repositoryName = nil }
                         Divider()
                     }
                     ForEach(repositories, id: \.self) { name in Button(name) { repositoryName = name } }
-                } label: {
+                } value: {
                     // The menu lists full names. Here a long one would push the form off an iPhone's screen.
                     Text(repositoryName?.split(separator: "/").last.map(String.init) ?? "Draft")
                         .lineLimit(1).truncationMode(.middle).frame(maxWidth: 190)
                 }
-                    .menuStyle(.button).buttonStyle(.glass).fixedSize()
             }
             if let types = new.repository?.types, !types.isEmpty {
                 FieldRow(name: "Type") {
@@ -120,7 +119,7 @@ struct NewCardView: View {
             }
         case .singleSelect(let options):
             let chosen = options.first { new.values[field.id] == .option($0.id) }
-            choices(chosen.map { OptionTag(name: $0.name, color: $0.color) }) {
+            choices(chosen.map { OptionTag(name: $0.name, color: $0.color, isFlag: field.isPriority) }) {
                 ForEach(options) { option in Button(option.name) { new.values[field.id] = .option(option.id) } }
                 Button("None") { new.values[field.id] = nil }
             }
@@ -138,10 +137,9 @@ struct NewCardView: View {
     }
 
     private func choices(_ label: OptionTag?, @ViewBuilder _ items: () -> some View) -> some View {
-        Menu(content: items) {
+        QuietMenu(items: items) {
             if let label { label } else { Text("None").foregroundStyle(.secondary) }
         }
-        .menuStyle(.button).buttonStyle(.glass).fixedSize()
     }
 
     private func prepare() async {

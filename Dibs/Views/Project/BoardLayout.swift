@@ -12,11 +12,12 @@ struct BoardLayout: View {
     var body: some View {
         let field = store.columnField
         let groups = Grouping.groups(cards, by: field, today: store.today, keepsEmpty: true)
+        let face = CardFace(project: project, view: store.view, columns: field, cards: store.cards)
         ScrollViewReader { scroll in
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(groups) { group in
-                        BoardColumn(store: store, project: project, group: group, field: field)
+                        BoardColumn(store: store, project: project, group: group, field: field, face: face)
                             .modifier(ColumnWidth(isCompact: sizeClass == .compact))
                     }
                 }
@@ -51,6 +52,7 @@ private struct BoardColumn: View {
     var project: Project
     var group: CardGroup
     var field: Field?
+    var face: CardFace
 
     @State private var isTargeted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,7 +90,7 @@ private struct BoardColumn: View {
 
     private func cell(_ card: Card) -> some View {
         Button { store.openCard(card.id, in: group.id) } label: {
-            CardView(card: card, project: project, hiddenFieldID: field?.id, isOpen: store.openCardID == card.id,
+            CardView(card: card, face: face, isOpen: store.openCardID == card.id,
                      hasCursor: store.showsCursor && store.cursor == CardCursor(groupID: group.id, cardID: card.id))
         }
         .cardButton()

@@ -10,7 +10,7 @@ struct NoticeBar: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
             Text(text).font(.callout).textSelection(.enabled)
-            if let action { Button(action.title, action: action.run).buttonStyle(.glassProminent) }
+            if let action { Button(action.title, action: action.run).buttonStyle(.borderedProminent) }
             if let dismiss {
                 Button("Dismiss", systemImage: "xmark", action: dismiss).labelStyle(.iconOnly).buttonStyle(.plain)
             }
