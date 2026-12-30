@@ -46,7 +46,7 @@ nonisolated struct Facets: Equatable, Sendable {
             switch field.kind {
             case .singleSelect(let options):
                 let choices = options.map { Choice(value: $0.name, title: $0.name, color: $0.color) }
-                facets.append(Facet(key: Field.key(field.name), title: field.name, icon: "circle.lefthalf.filled", choices: choices))
+                facets.append(Facet(key: Field.key(field.name), title: field.name, icon: field.isPriority ? "flag" : "circle.lefthalf.filled", choices: choices))
             case .iteration(let iterations):
                 let choices = [Choice(value: "@current", title: "Current"), Choice(value: "@next", title: "Next"), Choice(value: "@previous", title: "Previous")]
                     + iterations.reversed().map { Choice(value: $0.title, title: $0.title) }
@@ -70,7 +70,7 @@ nonisolated struct Facets: Equatable, Sendable {
         if repositories.count > 1 {
             add("repo", "Repository", "folder", repositories.map { Choice(value: $0, title: $0.split(separator: "/").last.map(String.init) ?? $0) })
         }
-        add("milestone", "Milestone", "flag.checkered", Set(cards.compactMap(\.milestone)).sorted().map { Choice(value: $0, title: $0) })
+        add("milestone", "Milestone", "signpost.right", Set(cards.compactMap(\.milestone)).sorted().map { Choice(value: $0, title: $0) })
         facets.append(Facet(key: "is", title: "State", icon: "circle.dashed", choices: [
             Choice(value: "open", title: "Open"), Choice(value: "closed", title: "Closed"), Choice(value: "issue", title: "Issues"),
             Choice(value: "pr", title: "Pull requests"), Choice(value: "draft", title: "Drafts"),

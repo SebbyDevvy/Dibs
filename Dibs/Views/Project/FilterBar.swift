@@ -11,35 +11,37 @@ struct FilterBar: View {
 
     /// Too narrow for one line: an iPhone, a split-screen iPad, or a Mac window with a card open.
     private var isCompact: Bool { width < 760 }
+    private var height: CGFloat { isCompact ? 38 : 32 }
+    private var activeFacets: [Facets.Facet] { store.availableFacets.filter { !(store.facets.selected[$0.key] ?? []).isEmpty } }
+    private var hasChips: Bool { !store.view.filter.isEmpty || !activeFacets.isEmpty }
+    private var isChanged: Bool { store.isFiltering || store.isViewChanged }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if isCompact {
-                HStack(spacing: 8) {
-                    searchField
-                    displayMenu.labelStyle(.iconOnly)
-                }
-                .padding(.horizontal, 14)
-            }
             HStack(spacing: 8) {
-                if !isCompact { searchField.frame(width: 230) }
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        viewFilterChip
-                        ForEach(store.availableFacets) { FacetMenu(facet: $0, facets: $store.facets) }
-                    }
-                    .padding(.horizontal, isCompact ? 14 : 2)
-                    .padding(.vertical, 3)
-                }
-                .scrollIndicators(.hidden)
-                if !isCompact {
+                if isCompact {
+                    searchField
+                    filterMenu.labelStyle(.iconOnly)
+                    displayMenu.labelStyle(.iconOnly)
+                } else {
+                    searchField.frame(width: 230)
+                    filterMenu
+                    chips
                     changes
                     displayMenu
                 }
             }
-            if isCompact, store.isFiltering || store.isViewChanged { changes.padding(.horizontal, 14) }
+            .padding(.horizontal, isCompact ? 14 : 0)
+            // A narrow bar gets a second line only once there's a filter to show on it.
+            if isCompact, hasChips || isChanged {
+                HStack(spacing: 8) {
+                    chips
+                    changes
+                }
+                .padding(.trailing, 14)
+            }
         }
-        .padding(.horizontal, isCompact ? 0 : 16)
+        .padding(.horizontal, isCompact ? 0 : Space.page)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -50,8 +52,40 @@ struct FilterBar: View {
         .overlay(alignment: .bottom) { Divider() }
     }
 
+    /// Only the filters that are on. The rest wait in the Filter menu, so the bar says what's being shown and nothing else.
+    private var chips: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if !store.view.filter.isEmpty { viewFilterChip }
+                ForEach(activeFacets) { FacetChip(facet: $0, facets: $store.facets, height: height) }
+            }
+            .padding(.leading, isCompact ? 14 : 2)
+            .padding(.trailing, 2)
+            .padding(.vertical, 2)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    /// Every way to filter, in one place.
+    private var filterMenu: some View {
+        Menu {
+            ForEach(store.availableFacets) { facet in
+                Menu { FacetChoices(facet: facet, facets: $store.facets) } label: { Label(facet.title, systemImage: facet.icon) }
+            }
+            Divider()
+            Button(store.view.filter.isEmpty ? "Write a Filter…" : "Edit the View's Filter…", systemImage: "character.cursor.ibeam") { isEditingFilter = true }
+        } label: {
+            Label("Filter", systemImage: "line.3.horizontal.decrease")
+        }
+        .menuStyle(.button)
+        .buttonStyle(.glass)
+        .fixedSize()
+        .help("Show only some cards")
+        .popover(isPresented: $isEditingFilter) { filterEditor }
+    }
+
     private var searchField: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: Space.gap) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Search or filter", text: $store.search)
                 .textFieldStyle(.plain)
@@ -77,33 +111,34 @@ struct FilterBar: View {
         .glassEffect(.regular, in: .capsule)
     }
 
-    /// What the view itself filters by, which can be changed too.
-    @ViewBuilder private var viewFilterChip: some View {
-        Button { isEditingFilter = true } label: {
-            Label(store.view.filter.isEmpty ? "Filter" : store.view.filter, systemImage: "line.3.horizontal.decrease")
-                .lineLimit(1)
-                .frame(maxWidth: 220)
-                .fixedSize()
-        }
-        .buttonStyle(.glass)
-        .help("The view's own filter")
-        .popover(isPresented: $isEditingFilter) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("View filter").font(.headline)
-                TextField("status:Ready -label:later", text: $store.view.filter, axis: .vertical)
-                    .font(.body.monospaced())
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                Text("Uses the same words as filters on GitHub, such as `is:open`, `iteration:@current`, `no:assignee` or `(type:Bug or label:urgent)`.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    /// What the view itself filters by, in GitHub's words.
+    private var viewFilterChip: some View {
+        FilterChip(removeTitle: "Remove the view's filter", height: height) { store.view.filter = "" } main: {
+            Button { isEditingFilter = true } label: {
+                Text(store.view.filter).font(.callout.monospaced()).lineLimit(1).frame(maxWidth: 220).fixedSize()
+                    .padding(.leading, 12).frame(height: height).contentShape(.rect)
             }
-            .padding(18)
-            .frame(minWidth: 320, idealWidth: 380)
-            .presentationCompactAdaptation(.popover)
+            .buttonStyle(.plain)
+            .help("The view's own filter")
         }
+    }
+
+    private var filterEditor: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("View filter").font(.headline)
+            TextField("status:Ready -label:later", text: $store.view.filter, axis: .vertical)
+                .font(.body.monospaced())
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+            Text("Uses the same words as filters on GitHub, such as `is:open`, `iteration:@current`, `no:assignee` or `(type:Bug or label:urgent)`.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .frame(minWidth: 320, idealWidth: 380)
+        .presentationCompactAdaptation(.popover)
     }
 
     @ViewBuilder private var changes: some View {
@@ -169,49 +204,81 @@ struct FilterBar: View {
     }
 }
 
-private struct FacetMenu: View {
+/// A filter that's on: what it is, and a way to take it off.
+private struct FilterChip<Main: View>: View {
+    var removeTitle: String
+    var height: CGFloat
+    var remove: () -> Void
+    @ViewBuilder var main: Main
+
+    var body: some View {
+        HStack(spacing: 0) {
+            main
+            Button(action: remove) {
+                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                    .frame(width: 30, height: height).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(removeTitle)
+            .help(removeTitle)
+        }
+        .glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+/// One of the bar's filters with something chosen. Its menu changes the choice.
+private struct FacetChip: View {
+    var facet: Facets.Facet
+    @Binding var facets: Facets
+    var height: CGFloat
+
+    private var selected: Set<String> { facets.selected[facet.key] ?? [] }
+
+    private var title: String {
+        let first = facet.choices.first { selected.contains($0.value) }?.title ?? "None"
+        return selected.count == 1 ? "\(facet.title): \(first)" : "\(facet.title): \(selected.count)"
+    }
+
+    var body: some View {
+        FilterChip(removeTitle: "Remove the \(facet.title.lowercased()) filter", height: height) { facets.selected[facet.key] = nil } main: {
+            Menu { FacetChoices(facet: facet, facets: $facets) } label: {
+                Label(title, systemImage: facet.icon).lineLimit(1).fontWeight(.medium).foregroundStyle(.tint)
+                    .padding(.leading, 12).frame(height: height).contentShape(.rect)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+    }
+}
+
+/// What one filter can be set to.
+private struct FacetChoices: View {
     var facet: Facets.Facet
     @Binding var facets: Facets
 
     private var selected: Set<String> { facets.selected[facet.key] ?? [] }
 
-    private var title: String {
-        guard let first = facet.choices.first(where: { selected.contains($0.value) })?.title ?? (selected.isEmpty ? nil : "None") else { return facet.title }
-        return selected.count == 1 ? "\(facet.title): \(first)" : "\(facet.title): \(selected.count)"
-    }
-
     var body: some View {
-        if selected.isEmpty {
-            menu.buttonStyle(.glass)
-        } else {
-            menu.buttonStyle(.glassProminent)
+        ForEach(facet.choices) { choice in toggle(choice.value, choice.title) }
+        if facet.key != "is" {
+            Divider()
+            toggle(Facets.none, "None")
         }
-    }
-
-    private var menu: some View {
-        Menu {
-            ForEach(facet.choices) { choice in toggle(choice.value, choice.title) }
-            if facet.key != "is" {
-                Divider()
-                toggle(Facets.none, "None")
-            }
-            if !selected.isEmpty {
-                Divider()
-                Button("Clear") { facets.selected[facet.key] = nil }
-            }
-        } label: {
-            Label(title, systemImage: facet.icon).fixedSize()
+        if !selected.isEmpty {
+            Divider()
+            Button("Clear") { facets.selected[facet.key] = nil }
         }
-        .menuStyle(.button)
-        #if os(iOS)
-        // Lets you tick several before closing the menu.
-        .menuActionDismissBehavior(.disabled)
-        #endif
     }
 
     private func toggle(_ value: String, _ title: String) -> some View {
         Toggle(title, isOn: Binding { selected.contains(value) } set: { isOn in
             if isOn { facets.selected[facet.key, default: []].insert(value) } else { facets.selected[facet.key]?.remove(value) }
         })
+        #if os(iOS)
+        // Lets you tick several before closing the menu.
+        .menuActionDismissBehavior(.disabled)
+        #endif
     }
 }

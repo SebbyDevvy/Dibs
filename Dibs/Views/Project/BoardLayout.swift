@@ -64,10 +64,10 @@ private struct BoardColumn: View {
             header
             ScrollViewReader { scroll in
                 ScrollView {
-                    LazyVStack(spacing: 9) {
+                    LazyVStack(spacing: Space.gap) {
                         ForEach(group.cards) { card in cell(card) }
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, Space.inset)
                     .padding(.bottom, 12)
                 }
                 .scrollIndicators(.never)
@@ -78,7 +78,7 @@ private struct BoardColumn: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.quaternary.opacity(isTargeted ? 0.75 : 0.35), in: .rect(cornerRadius: 20))
+        .background(.quaternary.opacity(isTargeted ? 0.75 : 0.35), in: .rect(cornerRadius: Radius.container))
         .dropDestination(for: String.self) { ids, _ in
             guard canDrop else { return false }
             for id in ids { store.drop(id, in: group, by: field) }
@@ -105,7 +105,7 @@ private struct BoardColumn: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 7) {
+            HStack(spacing: Space.gap) {
                 if let color = group.color { Circle().fill(Color(gitHub: color)).frame(width: 10, height: 10) }
                 Text(group.title).font(.headline).lineLimit(1)
                 Text(group.cards.count, format: .number).foregroundStyle(.secondary)
@@ -120,7 +120,7 @@ private struct BoardColumn: View {
             if let iteration = group.iteration { SprintProgress(store: store, iteration: iteration) }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 13)
+        .padding(.top, 12)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -134,13 +134,13 @@ struct SprintProgress: View {
     var body: some View {
         let summary = store.summary(of: iteration)
         let isCurrent = iteration.contains(store.today)
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 5) {
+        VStack(alignment: .leading, spacing: Space.tight) {
+            HStack(spacing: Space.tight) {
                 if isCurrent {
                     let days = iteration.end.days(since: store.today)
                     let left = Text("\(days) day\(days == 1 ? "" : "s") left").foregroundStyle(.tint)
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 5) { Text(iteration.dates); Text("·"); left }
+                        HStack(spacing: Space.tight) { Text(iteration.dates); Text("·"); left }
                         left
                     }
                 } else {

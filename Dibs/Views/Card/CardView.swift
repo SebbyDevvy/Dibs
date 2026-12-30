@@ -20,14 +20,14 @@ struct CardView: View {
             if hasValues { FlowLayout(spacing: 10, lineSpacing: 5) { values }.font(.small) }
             footer
         }
-        .padding(12)
-        .background(.tint.opacity(hasCursor ? 0.12 : 0), in: .rect(cornerRadius: 14))
-        .background(Color.surface, in: .rect(cornerRadius: 14))
+        .padding(Space.card)
+        .background(.accent(hasCursor ? .soft : nil), in: .rect(cornerRadius: Radius.card))
+        .background(Color.surface, in: .rect(cornerRadius: Radius.card))
         .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(isOpen || hasCursor ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator.opacity(0.7)), lineWidth: isOpen || hasCursor ? 2 : 1)
+            RoundedRectangle(cornerRadius: Radius.card)
+                .strokeBorder(isOpen || hasCursor ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator.opacity(0.7)), lineWidth: isOpen || hasCursor ? Accent.outline : 1)
         }
-        .contentShape(.rect(cornerRadius: 14))
+        .contentShape(.rect(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
     }
@@ -93,18 +93,18 @@ struct CardView: View {
             Spacer(minLength: 0)
             if let estimate {
                 Text(estimate.short).fontWeight(.semibold).foregroundStyle(.primary)
-                    .padding(.horizontal, 7).padding(.vertical, 1).background(.quaternary, in: .capsule)
+                    .padding(.horizontal, 8).padding(.vertical, 2).background(.quaternary, in: .capsule)
                     .accessibilityLabel("\(face.estimate?.name ?? "Estimate") \(estimate.short)")
             }
             if face.showsAssignees, !card.assignees.isEmpty {
                 // Each has a rim in the card's color, so the ones that overlap stay apart.
                 HStack(spacing: -5) {
-                    ForEach(card.assignees.prefix(3)) { Avatar(person: $0, size: 18).padding(1.5).background(Color.surface, in: .circle) }
+                    ForEach(card.assignees.prefix(3)) { Avatar(person: $0, size: 18).padding(1).background(Color.surface, in: .circle) }
                 }
             }
         }
         // As tall as the people in it, so a card with nobody on it keeps the same rhythm.
-        .frame(minHeight: 21)
+        .frame(minHeight: 20)
         .font(.small)
         .monospacedDigit()
         .foregroundStyle(.secondary)
@@ -114,7 +114,7 @@ struct CardView: View {
 
 struct TightLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) { configuration.icon; configuration.title }
+        HStack(spacing: Space.tight) { configuration.icon; configuration.title }
     }
 }
 
