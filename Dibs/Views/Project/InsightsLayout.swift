@@ -11,6 +11,9 @@ struct InsightsLayout: View {
     @State private var chosen: String?
     @State private var width: CGFloat = 1000
 
+    /// As far apart as a board's columns.
+    private static let panelGap: CGFloat = 12
+
     /// Room for the two charts side by side.
     private var isWide: Bool { width >= 860 }
 
@@ -18,9 +21,9 @@ struct InsightsLayout: View {
         let report = SprintReport(cards: cards, project: project, today: store.today)
         if let sprint = report.sprints.first(where: { $0.id == chosen }) ?? report.featured {
             let burndown = report.burndown(of: sprint)
-            let charts = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
+            let charts = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: Self.panelGap)) : AnyLayout(VStackLayout(spacing: Self.panelGap))
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Self.panelGap) {
                     header(sprint, report)
                     facts(sprint, report, burndown)
                     charts {
@@ -31,7 +34,7 @@ struct InsightsLayout: View {
                     Text("Counted from the cards as they are now. GitHub keeps no history of a project, so a card moved to a later sprint no longer counts for the one it left.")
                         .font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20)
+                .padding(Space.page)
                 .frame(maxWidth: 1200, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
@@ -107,7 +110,7 @@ struct InsightsLayout: View {
         // One row when there's room, and pairs when there isn't.
         let perRow = isWide ? facts.count : 2
         let rows = stride(from: 0, to: facts.count, by: perRow).map { Array(facts[$0..<min($0 + perRow, facts.count)]) }
-        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+        return Grid(horizontalSpacing: Self.panelGap, verticalSpacing: Self.panelGap) {
             ForEach(rows, id: \.first?.title) { row in
                 GridRow { ForEach(row) { FactTile(fact: $0) } }
             }
@@ -132,7 +135,7 @@ struct InsightsLayout: View {
 
     private func row(_ card: Card, _ report: SprintReport) -> some View {
         Button { store.openCardID = card.id } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.gap) {
                 Image(systemName: card.icon).foregroundStyle(card.iconColor).accessibilityLabel(card.stateName)
                 Text(card.title).lineLimit(1)
                 Spacer(minLength: 8)
@@ -147,9 +150,8 @@ struct InsightsLayout: View {
                         .accessibilityLabel(card.number(in: report.estimate).map { "\($0.short) points" } ?? "No estimate")
                 }
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 8)
-            .background(store.openCardID == card.id ? AnyShapeStyle(.tint.opacity(0.14)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
+            .padding(Space.gap)
+            .background(.accent(store.openCardID == card.id ? .soft : nil), in: .rect(cornerRadius: Radius.control))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -176,7 +178,7 @@ private struct BurndownPanel: View {
                             .padding(.horizontal, 12).padding(.vertical, 6).background(Color.surface, in: .capsule)
                     }
                 }
-            HStack(spacing: 16) {
+            HStack(spacing: Space.page) {
                 ChartKey(name: "Left")
                 ChartKey(name: "Even pace", isDashed: true)
             }
@@ -278,7 +280,7 @@ private struct PacePanel: View {
             }
             .frame(height: 220)
             .accessibilityLabel("What each sprint got done")
-            HStack(spacing: 16) {
+            HStack(spacing: Space.page) {
                 ChartKey(name: "Done")
                 ChartKey(name: "Left open", isFaint: true)
                 if report.usual != nil { ChartKey(name: "Usual", isDashed: true) }
@@ -296,7 +298,7 @@ private struct ChartKey: View {
     var body: some View {
         HStack(spacing: 6) {
             if isDashed {
-                HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in Capsule().fill(Color.secondary).frame(width: 4, height: 2) } }
+                HStack(spacing: 2) { ForEach(0..<3, id: \.self) { _ in Capsule().fill(Color.secondary).frame(width: 4, height: 2) } }
             } else {
                 Capsule().fill(isFaint ? AnyShapeStyle(Color.secondary.opacity(0.3)) : AnyShapeStyle(.tint)).frame(width: 12, height: 6)
             }
@@ -323,13 +325,13 @@ private struct FactTile: View {
     var fact: Fact
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.tight) {
             Text(fact.title).font(.callout).foregroundStyle(.secondary)
             Text(fact.value).font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             Text(fact.caption).font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let progress = fact.progress { ProgressBar(value: progress).padding(.top, 4) }
+            if let progress = fact.progress { ProgressBar(value: progress).padding(.top, Space.tight) }
         }
-        .padding(14)
+        .padding(Space.card)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .surface()
         .accessibilityElement(children: .combine)
@@ -342,7 +344,7 @@ private struct Panel<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.card) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -350,7 +352,7 @@ private struct Panel<Content: View>: View {
             }
             content
         }
-        .padding(16)
+        .padding(Space.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .surface()
     }
@@ -359,8 +361,8 @@ private struct Panel<Content: View>: View {
 private extension View {
     /// The same plate a card sits on.
     func surface() -> some View {
-        background(Color.surface, in: .rect(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.7), lineWidth: 1) }
+        background(Color.surface, in: .rect(cornerRadius: Radius.card))
+            .overlay { RoundedRectangle(cornerRadius: Radius.card).strokeBorder(.separator.opacity(0.7), lineWidth: 1) }
     }
 }
 
