@@ -170,8 +170,7 @@ private struct BurndownPanel: View {
     var body: some View {
         let unit = report.unit == .points ? "points" : "cards"
         Panel(title: "Work left", detail: burndown.scope > 0 ? "\(burndown.scope.short) \(unit) in all" : nil) {
-            chart
-                .frame(height: 220)
+            ChartFrame { chart }
                 .overlay {
                     if let empty {
                         Text(empty).font(.callout).foregroundStyle(.secondary)
@@ -247,38 +246,39 @@ private struct PacePanel: View {
     var body: some View {
         let sprints = Array(report.started.suffix(Self.most))
         Panel(title: "Done each sprint", detail: report.usual.map { "Usually \($0.short)" }) {
-            Chart {
-                ForEach(sprints) { sprint in
-                    BarMark(x: .value("Sprint", sprint.id), y: .value("Done", report.done(sprint)))
-                        .foregroundStyle(.tint.opacity(sprint.id == selected ? 1 : 0.5))
-                    BarMark(x: .value("Sprint", sprint.id), y: .value("Left", report.left(sprint)))
-                        .foregroundStyle(Color.secondary.opacity(sprint.id == selected ? 0.4 : 0.22))
+            ChartFrame {
+                Chart {
+                    ForEach(sprints) { sprint in
+                        BarMark(x: .value("Sprint", sprint.id), y: .value("Done", report.done(sprint)))
+                            .foregroundStyle(.tint.opacity(sprint.id == selected ? 1 : 0.5))
+                        BarMark(x: .value("Sprint", sprint.id), y: .value("Left", report.left(sprint)))
+                            .foregroundStyle(Color.secondary.opacity(sprint.id == selected ? 0.4 : 0.22))
+                    }
+                    if let usual = report.usual {
+                        RuleMark(y: .value("Usually done", usual))
+                            .foregroundStyle(Color.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    }
                 }
-                if let usual = report.usual {
-                    RuleMark(y: .value("Usually done", usual))
-                        .foregroundStyle(Color.secondary)
-                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                }
-            }
-            .chartXAxis {
-                AxisMarks { value in
-                    AxisValueLabel {
-                        if let id = value.as(String.self), let sprint = sprints.first(where: { $0.id == id }) {
-                            Text(sprint.iteration.title).fontWeight(id == selected ? .semibold : .regular)
+                .chartXAxis {
+                    AxisMarks { value in
+                        AxisValueLabel {
+                            if let id = value.as(String.self), let sprint = sprints.first(where: { $0.id == id }) {
+                                Text(sprint.iteration.title).fontWeight(id == selected ? .semibold : .regular)
+                            }
                         }
                     }
                 }
-            }
-            .chartOverlay { proxy in
-                GeometryReader { geometry in
-                    Rectangle().fill(.clear).contentShape(.rect)
-                        .onTapGesture { location in
-                            guard let frame = proxy.plotFrame else { return }
-                            if let id: String = proxy.value(atX: location.x - geometry[frame].origin.x) { choose(id) }
-                        }
+                .chartOverlay { proxy in
+                    GeometryReader { geometry in
+                        Rectangle().fill(.clear).contentShape(.rect)
+                            .onTapGesture { location in
+                                guard let frame = proxy.plotFrame else { return }
+                                if let id: String = proxy.value(atX: location.x - geometry[frame].origin.x) { choose(id) }
+                            }
+                    }
                 }
             }
-            .frame(height: 220)
             .accessibilityLabel("What each sprint got done")
             HStack(spacing: Space.page) {
                 ChartKey(name: "Done")
@@ -286,6 +286,17 @@ private struct PacePanel: View {
                 if report.usual != nil { ChartKey(name: "Usual", isDashed: true) }
             }
         }
+    }
+}
+
+/// Draws a chart anew whenever its panel gets another width. Left to itself, or even with a new frame,
+/// a chart keeps the width it had before a card opened beside it, and then stops short or spills over.
+private struct ChartFrame<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GeometryReader { proxy in content.id(proxy.size.width) }
+            .frame(height: 220)
     }
 }
 
