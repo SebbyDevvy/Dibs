@@ -17,7 +17,7 @@ struct NoticeBar: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .glassEffect(.regular, in: .rect(cornerRadius: Radius.container))
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
     }

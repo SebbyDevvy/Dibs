@@ -58,7 +58,7 @@ private struct BlockView: View {
                 Text(code).font(.callout.monospaced()).padding(12)
             }
             .scrollIndicators(.hidden)
-            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: Radius.card))
         case .quote(let blocks, let alert):
             VStack(alignment: .leading, spacing: 8) {
                 if let alert {
@@ -130,8 +130,8 @@ private struct TableView: View {
                     row(cells)
                 }
             }
-            .clipShape(.rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.separator) }
+            .clipShape(.rect(cornerRadius: Radius.card))
+            .overlay { RoundedRectangle(cornerRadius: Radius.card).strokeBorder(.separator) }
         }
         .scrollIndicators(.hidden)
     }
@@ -143,7 +143,7 @@ private struct TableView: View {
                     .frame(maxWidth: 280, alignment: .leading)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
+                    .padding(.vertical, 6)
                     .gridColumnAlignment(alignment(index))
             }
         }
@@ -166,12 +166,12 @@ private struct RemoteImage: View {
         AsyncImage(url: url) { phase in
             switch phase {
             case .success(let image):
-                image.resizable().scaledToFit().frame(maxHeight: 420).clipShape(.rect(cornerRadius: 10))
+                image.resizable().scaledToFit().frame(maxHeight: 420).clipShape(.rect(cornerRadius: Radius.card))
                     .accessibilityLabel(description)
             case .failure:
                 Link(destination: url) { Label(description.isEmpty ? "Open image" : description, systemImage: "photo") }
             default:
-                RoundedRectangle(cornerRadius: 10).fill(.quaternary).frame(height: 140).overlay { ProgressView() }
+                RoundedRectangle(cornerRadius: Radius.card).fill(.quaternary).frame(height: 140).overlay { ProgressView() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

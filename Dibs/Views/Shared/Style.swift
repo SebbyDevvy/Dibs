@@ -1,5 +1,54 @@
 import SwiftUI
 
+// MARK: Tokens
+// The few numbers every screen shares. A new radius, gap or tint should come from here, not be made up on the spot.
+
+/// Corner radii. A shape inside another is rounder by less: a card's radius is its column's, less the gap between them.
+enum Radius {
+    /// Small things inside a row, such as a short bar on the roadmap.
+    static let small: CGFloat = 6
+    /// What highlights or is clicked: rows, fills and bars.
+    static let control: CGFloat = 8
+    /// A card, and a block inside a panel: code, a table, a picture.
+    static let card: CGFloat = container - Space.inset
+    /// What holds cards or floats above them: a board column, the comment box, a notice.
+    static let container: CGFloat = 20
+}
+
+/// Gaps and padding. Everything sits on a 2-point grid, and these are the steps that have to agree across screens.
+enum Space {
+    /// An icon and its label.
+    static let tight: CGFloat = 4
+    /// Controls or cards beside each other.
+    static let gap: CGFloat = 8
+    /// Between a container's edge and the cards in it.
+    static let inset: CGFloat = 10
+    /// Inside a card.
+    static let card: CGFloat = 12
+    /// Between a screen's edge and what's on it.
+    static let page: CGFloat = 16
+}
+
+/// How strongly the accent washes over something. Three strengths, so the same state looks the same on every screen.
+enum Accent: Double {
+    /// A band behind content, such as the current sprint's column.
+    case faint = 0.07
+    /// What's open or current: a row, a sidebar entry, a sprint, the card under the keyboard's cursor.
+    case soft = 0.14
+    /// A small target that has to be found at a glance: the table's cursor, or where a drop would land.
+    case strong = 0.22
+
+    /// The outline of what's open or under the cursor.
+    static let outline: CGFloat = 2
+}
+
+extension ShapeStyle where Self == AnyShapeStyle {
+    /// The accent at one of its strengths. `nil` is clear, so a state can switch it on and off.
+    static func accent(_ strength: Accent?) -> AnyShapeStyle {
+        strength.map { AnyShapeStyle(.tint.opacity($0.rawValue)) } ?? AnyShapeStyle(.clear)
+    }
+}
+
 extension Color {
     /// GitHub names colors for fields and types ("GREEN") and writes label colors as hex ("0e8a16").
     init(gitHub name: String?) {
@@ -105,7 +154,7 @@ struct LabelTag: View {
             Text(label.name).lineLimit(1)
         }
         .font(.small)
-        .padding(.horizontal, 7)
+        .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .background(Color(gitHub: label.color).opacity(0.14), in: .capsule)
     }
@@ -148,7 +197,7 @@ struct QuietFill: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(.quaternary.opacity(isActive ? 0.9 : isHovered && isEnabled ? 0.6 : 0), in: .rect(cornerRadius: 8))
+            .background(.quaternary.opacity(isActive ? 0.9 : isHovered && isEnabled ? 0.6 : 0), in: .rect(cornerRadius: Radius.control))
             .onHover { isHovered = $0 }
             // The words line up with the plain values around them. Only the fill reaches past.
             .padding(.leading, -Self.inset)
@@ -179,7 +228,7 @@ struct QuietMenu<Items: View, Value: View>: View {
 
     var body: some View {
         Menu { items } label: {
-            HStack(spacing: 5) { value; QuietArrow() }.quietLabel()
+            HStack(spacing: 6) { value; QuietArrow() }.quietLabel()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

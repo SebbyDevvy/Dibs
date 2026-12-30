@@ -60,7 +60,7 @@ struct TableLayout: View {
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 18)
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
     }
 
     private func list(_ groups: [CardGroup], isCompact: Bool) -> some View {
@@ -74,7 +74,7 @@ struct TableLayout: View {
                                 Group {
                                     if isCompact { CompactRow(card: card, project: project, fields: fields) } else { row(card) }
                                 }
-                                .background(.tint.opacity(store.showsCursor && store.cursor == place ? 0.2 : 0))
+                                .background(.accent(store.showsCursor && store.cursor == place ? .strong : nil))
                             }
                             .id(place)
                             .buttonStyle(.plain)
@@ -104,7 +104,7 @@ struct TableLayout: View {
                 Spacer()
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 9)
+            .padding(.vertical, 10)
             .background(.bar)
             .contentShape(.rect)
         }
@@ -128,8 +128,8 @@ struct TableLayout: View {
             }
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 9)
-        .background(store.openCardID == card.id ? AnyShapeStyle(.tint.opacity(0.14)) : AnyShapeStyle(.clear))
+        .padding(.vertical, 10)
+        .background(.accent(store.openCardID == card.id ? .soft : nil))
         .contentShape(.rect)
     }
 }
@@ -142,7 +142,7 @@ private struct CompactRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: card.icon).foregroundStyle(card.iconColor).accessibilityLabel(card.stateName)
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: Space.tight) {
                 Text(card.title).frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 10) {
                     if let number = card.number { Text("#\(String(number))").foregroundStyle(.secondary) }
@@ -153,7 +153,7 @@ private struct CompactRow: View {
         }
         .multilineTextAlignment(.leading)
         .padding(.horizontal, 18)
-        .padding(.vertical, 11)
+        .padding(.vertical, 12)
         .contentShape(.rect)
     }
 }
