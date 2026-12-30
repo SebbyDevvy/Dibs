@@ -224,6 +224,8 @@ nonisolated enum Demo {
             (125, "Larger text cuts off trail names", 1, 1, 0, 3, 2, 2, 0, nil),
         ]
         let titles = Dictionary(uniqueKeysWithValues: rows.map { ($0.0, $0.1) })
+        let project = project(today: today)
+        let sprints = project.iterationField?.iterations ?? []
         let cards = rows.map { row -> Card in
             let children = rows.filter { $0.9 == row.0 }
             var values: [String: FieldValue] = ["status": .option(statuses[row.3].id), "priority": .option(priorities[row.4].id)]
@@ -231,7 +233,13 @@ nonisolated enum Demo {
             if let estimate = row.6 { values["estimate"] = .number(estimate) }
             if row.0 == 101 { values["start"] = .date(today.adding(days: -33)); values["target"] = .date(today.adding(days: 8)) }
             if row.0 == 102 { values["start"] = .date(today.adding(days: -5)); values["target"] = .date(today.adding(days: 36)) }
-            let date = today.adding(days: -40 + row.0 % 40).localDate
+            // Work for a sprint is written up before it starts and closed part of the way through, and a bug turns up
+            // once it's under way. That gives Insights lines that go somewhere.
+            let sprint = row.5.map { sprints[$0] }
+            let isLate = row.2 == 1 && sprint.map { $0.start.adding(days: 2) <= today } == true
+            let made = sprint.map { $0.start.adding(days: isLate ? 2 : -2 - row.0 % 5) } ?? today.adding(days: -40 + row.0 % 40)
+            let closed = sprint.map { min($0.start.adding(days: 2 + row.0 % 3), today) } ?? made
+            let date = (row.3 == 4 ? closed : made).localDate
             return Card(
                 id: "card\(row.0)", contentID: "issue\(row.0)", kind: .issue, number: row.0, title: row.1,
                 state: row.3 == 4 ? .completed : .open, url: url, type: types[row.2], repository: repository,
@@ -239,10 +247,10 @@ nonisolated enum Demo {
                 parent: row.9.map { Card.Parent(id: "issue\($0)", number: $0, title: titles[$0] ?? "") },
                 subIssues: children.count, subIssuesDone: children.count { $0.3 == 4 },
                 pullRequests: row.3 == 3 ? [.init(number: row.0 + 60, url: url, state: .open, isDraft: false)] : [],
-                commentCount: row.0 == 118 ? 2 : 0, created: date, updated: date, closed: row.3 == 4 ? date : nil, values: values
+                commentCount: row.0 == 118 ? 2 : 0, created: made.localDate, updated: date, closed: row.3 == 4 ? date : nil, values: values
             )
         }
-        return Snapshot(project: project(today: today), cards: cards, loadedAt: .now)
+        return Snapshot(project: project, cards: cards, loadedAt: .now)
     }
 
     static func body(_ card: Card) -> String {

@@ -15,7 +15,8 @@ struct ProjectScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.page)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if store.project != nil {
+                // Insights count every card in a sprint, so there's nothing there to search or filter.
+                if store.project != nil, store.view.layout != .insights {
                     FilterBar(store: store, focus: $focus) {
                         viewName = ""
                         isNamingView = true
@@ -82,6 +83,7 @@ struct ProjectScreen: View {
                 case .board: BoardLayout(store: store, project: project, cards: cards, focus: $focus)
                 case .table: TableLayout(store: store, project: project, cards: cards, focus: $focus)
                 case .roadmap: RoadmapLayout(store: store, project: project, cards: cards)
+                case .insights: InsightsLayout(store: store, project: project, cards: cards)
                 }
             }
         } else if let error = store.loadError {
