@@ -49,7 +49,7 @@ struct CommentList: View {
             }
             .padding(.leading, 12)
             .padding([.vertical, .trailing], fieldInset)
-            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 20))
+            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: Radius.container))
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
         }
         .sheet(item: $editing) { CommentEditor(store: store, card: card, comment: $0) }

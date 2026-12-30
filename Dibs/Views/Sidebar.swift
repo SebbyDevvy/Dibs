@@ -38,7 +38,7 @@ struct Sidebar: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .listRowBackground(RoundedRectangle(cornerRadius: 8).fill(isOpen ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.clear)))
+            .listRowBackground(RoundedRectangle(cornerRadius: Radius.control).fill(.accent(isOpen ? .soft : nil)))
             .accessibilityAddTraits(isOpen ? .isSelected : [])
         }
     }
@@ -61,7 +61,7 @@ struct Sidebar: View {
             Button("Look for New Projects") { Task { await model.loadProjects() } }
         } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(model.board?.project?.title ?? "Choose a project").fontWeight(.semibold).lineLimit(1)
                     if let owner = model.board?.project?.owner { Text(owner).font(.caption).foregroundStyle(.secondary) }
                 }
@@ -73,7 +73,7 @@ struct Sidebar: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Radius.card))
         .padding(10)
         .accessibilityLabel("Project")
         .accessibilityValue(model.board?.project?.title ?? "None")
@@ -88,7 +88,7 @@ struct Sidebar: View {
             Divider()
             Button(model.account == .demo ? "Leave the Demo" : "Sign Out", role: .destructive) { model.signOut() }
         } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: Space.gap) {
                 if let viewer = model.viewer { Avatar(person: viewer, size: 26) }
                 Text(model.account == .demo ? "Demo" : model.viewer?.name ?? model.viewer?.login ?? "Account").lineLimit(1)
                 Spacer()

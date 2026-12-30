@@ -190,15 +190,15 @@ struct RoadmapLayout: View {
                 if zoom == .quarters {
                     Text(iteration.title).font(.caption).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(iteration.title).font(.callout.weight(.semibold)).lineLimit(1)
                         SprintProgress(store: store, iteration: iteration)
                     }
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(isCurrent ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.quaternary.opacity(0.4)), in: .rect(cornerRadius: 10))
+            .padding(.vertical, 6)
+            .background(isCurrent ? .accent(.soft) : AnyShapeStyle(.quaternary.opacity(0.4)), in: .rect(cornerRadius: Radius.card))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -225,7 +225,7 @@ struct RoadmapLayout: View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(iterations(plan).enumerated()), id: \.element.id) { index, iteration in
                 Rectangle()
-                    .fill(iteration.contains(store.today) ? AnyShapeStyle(.tint.opacity(0.07)) : AnyShapeStyle(.quaternary.opacity(index.isMultiple(of: 2) ? 0.25 : 0)))
+                    .fill(iteration.contains(store.today) ? .accent(.faint) : AnyShapeStyle(.quaternary.opacity(index.isMultiple(of: 2) ? 0.25 : 0)))
                     .frame(width: CGFloat(iteration.days) * zoom.dayWidth)
                     .offset(x: x(iteration.start, plan))
             }
@@ -284,7 +284,7 @@ struct RoadmapLayout: View {
     /// A group's name and progress. It stays in sight while the timeline scrolls underneath.
     private func title(_ row: RoadmapPlan.Row, isExpanded: Bool) -> some View {
         Button { if row.summary != nil { toggle(row) } } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.gap) {
                 if row.summary != nil {
                     Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -350,8 +350,8 @@ struct RoadmapLayout: View {
                 }
             }
             .frame(width: width)
-            .clipShape(.rect(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(style.opacity(0.5)) }
+            .clipShape(.rect(cornerRadius: Radius.control))
+            .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(style.opacity(0.5)) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -374,8 +374,8 @@ struct RoadmapLayout: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .fixedSize()
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
                 .background(Color.surface, in: .capsule)
                 .overlay { Capsule().strokeBorder(.separator) }
                 .contentShape(.capsule)
@@ -395,7 +395,9 @@ struct RoadmapLayout: View {
     private func bar(_ bar: RoadmapPlan.Bar, width: CGFloat) -> some View {
         // A short bar is drawn at its true length, with its title beside it.
         let isShort = width < labelWidth / 2
-        let color = Color(gitHub: bar.card.option(in: project.statusField)?.color)
+        let status = bar.card.option(in: project.statusField)
+        let color = Color(gitHub: status?.color)
+        let shape = RoundedRectangle(cornerRadius: isShort ? Radius.small : Radius.control)
         let isOpen = store.openCardID == bar.card.id
         return Button { store.openCardID = bar.card.id } label: {
             HStack(spacing: 6) {
@@ -412,15 +414,15 @@ struct RoadmapLayout: View {
                     if !isShort, let person = bar.card.assignees.first { Avatar(person: person, size: 18) }
                 }
                 .padding(.horizontal, isShort ? 4 : 6)
-                .padding(.vertical, 5)
+                .padding(.vertical, 4)
                 .frame(width: width)
                 .frame(maxHeight: .infinity)
                 .clipped()
-                .background(isShort ? AnyShapeStyle(color.opacity(0.25)) : AnyShapeStyle(Color.surface), in: .rect(cornerRadius: isShort ? 6 : 9))
-                .overlay {
-                    RoundedRectangle(cornerRadius: isShort ? 6 : 9)
-                        .strokeBorder(isOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(color.opacity(0.45)), lineWidth: isOpen ? 2 : 1)
-                }
+                // A bar wears its status, in the color the board's columns use, so a row shows at a glance what's moving.
+                // The surface underneath keeps the grid from showing through.
+                .background(color.opacity(isShort ? 0.3 : 0.16), in: shape)
+                .background(Color.surface, in: shape)
+                .overlay { shape.strokeBorder(isOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(color.opacity(0.45)), lineWidth: isOpen ? Accent.outline : 1) }
                 if isShort { title(bar.card).frame(width: max(labelWidth - width - 12, 60), alignment: .leading) }
             }
             .contentShape(.rect)
@@ -428,8 +430,10 @@ struct RoadmapLayout: View {
         .cardButton()
         .cardDrag(bar.card.id)
         .contextMenu { CardMenu(store: store, project: project, card: bar.card) }
-        .help(bar.card.title)
+        // The color isn't the only thing that says so.
+        .help(status.map { "\(bar.card.title), \($0.name)" } ?? bar.card.title)
         .accessibilityLabel("\(bar.card.title), \(bar.start.formatted()) to \(bar.end.adding(days: -1).formatted())")
+        .accessibilityValue(status?.name ?? "")
     }
 
     private func title(_ card: Card) -> some View {
@@ -462,13 +466,13 @@ struct RoadmapLayout: View {
                 Spacer()
                 controls(plan)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Space.page)
             if showsUnscheduled, !plan.unscheduled.isEmpty {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 8)], spacing: 8) {
                         ForEach(plan.unscheduled) { waiting($0) }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Space.page)
                 }
                 .frame(maxHeight: 164)
                 .fixedSize(horizontal: false, vertical: true)
@@ -489,8 +493,8 @@ struct RoadmapLayout: View {
             .font(.callout)
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: 34)
-            .background(Color.surface, in: .rect(cornerRadius: 9))
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.separator) }
+            .background(Color.surface, in: .rect(cornerRadius: Radius.control))
+            .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(.separator) }
             .contentShape(.rect)
         }
         .cardButton()
@@ -555,7 +559,7 @@ private struct DropBand: View {
 
     var body: some View {
         if let span = target.span {
-            Rectangle().fill(.tint.opacity(0.22))
+            Rectangle().fill(.accent(.strong))
                 .overlay { Rectangle().strokeBorder(.tint, lineWidth: 2) }
                 .frame(width: span.width)
                 .offset(x: span.x)

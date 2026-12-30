@@ -178,7 +178,7 @@ struct DateButton: View {
 
     var body: some View {
         Button { isPicking = true } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 if let day { Text(day.formatted()) } else { Text("None").foregroundStyle(.secondary) }
                 Image(systemName: "calendar").imageScale(.small).foregroundStyle(.tertiary).accessibilityHidden(true)
             }

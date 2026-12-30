@@ -39,11 +39,11 @@ struct MarkdownEditor: View {
                     .padding(12)
                 }
                 .frame(minHeight: minHeight)
-                .background(.quaternary.opacity(0.3), in: .rect(cornerRadius: 12))
+                .background(.quaternary.opacity(0.3), in: .rect(cornerRadius: Radius.card))
             } else {
                 MarkdownTextView(text: $text, proxy: proxy)
                     .frame(minHeight: minHeight)
-                    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
+                    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: Radius.card))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(prompt).foregroundStyle(.tertiary).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)

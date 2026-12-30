@@ -23,6 +23,7 @@ private struct DemoProject: View {
     @State private var model = AppModel(tokens: TokenStore(service: "dibs.previews"), defaults: UserDefaults(suiteName: "dibs.previews")!)
     var view: String
     var card: Int?
+    var facets: [String: Set<String>] = [:]
 
     var body: some View {
         RootView(model: model).task {
@@ -31,6 +32,7 @@ private struct DemoProject: View {
             await board.refresh()
             if let view = board.project?.allViews.first(where: { $0.id == view }) { board.open(view) }
             board.openCardID = board.cards.first { $0.number == card }?.id
+            board.facets.selected = facets
         }
     }
 }
@@ -42,4 +44,16 @@ private struct DemoProject: View {
 #Preview("Card") { DemoScreen(card: 118) { store, card in if let card { CardDetailView(store: store, card: card) } } }
 #Preview("Editor") { DemoScreen(card: 118) { store, card in if let card { DescriptionEditor(store: store, card: card, original: Demo.body(card)) } } }
 #Preview("New task", traits: .fixedLayout(width: 700, height: 640)) { DemoScreen { store, _ in NewCardView(store: store) } }
+#Preview("Roadmap open", traits: .fixedLayout(width: 1280, height: 800)) {
+    // Every group open, to show the cards' own bars.
+    let open = UserDefaults(suiteName: "dibs.previews.open")!
+    open.set(true, forKey: "expandsRoadmap")
+    return DemoProject(view: "builtin.roadmap").defaultAppStorage(open)
+}
+#Preview("Filtered", traits: .fixedLayout(width: 1280, height: 800)) {
+    DemoProject(view: "builtin.roadmap", facets: ["status": ["Ready", "In review"], "assignee": ["noor"]])
+}
+#Preview("Filtered, card open", traits: .fixedLayout(width: 1280, height: 800)) {
+    DemoProject(view: "builtin.board", card: 118, facets: ["priority": ["High"]])
+}
 #endif
