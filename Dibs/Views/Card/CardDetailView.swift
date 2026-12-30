@@ -31,8 +31,11 @@ struct CardDetailView: View {
                     if card.kind != .draft { CommentList(store: store, card: card, detail: detail) }
                 }
             }
-            .padding(18)
+            .padding([.horizontal, .top], 18)
+            .padding(.bottom, 10)
         }
+        // Part of the bottom margin, so the keyboard leaves room for all of the send button.
+        .safeAreaPadding(.bottom, 8)
         .scrollDismissesKeyboard(.interactively)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
