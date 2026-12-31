@@ -109,6 +109,7 @@ extension SavedView.Layout {
         case .board: "rectangle.split.3x1"
         case .table: "list.bullet.rectangle"
         case .roadmap: "chart.bar.xaxis"
+        case .insights: "chart.xyaxis.line"
         }
     }
 

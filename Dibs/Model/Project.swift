@@ -136,7 +136,14 @@ nonisolated extension [Iteration] {
 }
 
 nonisolated struct SavedView: Codable, Equatable, Identifiable, Sendable {
-    enum Layout: String, Codable, CaseIterable, Sendable { case board, table, roadmap }
+    enum Layout: String, Codable, CaseIterable, Sendable {
+        case board, table, roadmap
+        /// The app's own. GitHub has no such layout, so only a built-in view uses it.
+        case insights
+
+        /// The layouts a view can switch between and be saved with.
+        static let allCases: [Layout] = [.board, .table, .roadmap]
+    }
 
     struct Sort: Codable, Equatable, Sendable {
         var fieldID: String
@@ -168,6 +175,10 @@ nonisolated extension Project {
         }
         let parent = fields.first { $0.kind == .parent }?.id
         views.append(SavedView(id: "builtin.roadmap", name: "Roadmap", layout: .roadmap, filter: "is:open", groupFieldID: parent ?? status, isBuiltIn: true))
+        // Last, so the keys for the views before it stay as they were.
+        if iterationField != nil {
+            views.append(SavedView(id: "builtin.insights", name: "Insights", layout: .insights, isBuiltIn: true))
+        }
         return views
     }
 
